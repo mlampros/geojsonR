@@ -1102,7 +1102,7 @@ Rcpp::List export_From_geojson_schema(std::string input_file, std::string GEOMET
 
     for (auto& ITEMS : tmp_prs.object_items()) {                                                     // loop over the property-names and if 'GEOMETRY_OBJECT_NAME' exists then use the 'vectorized-armadillo' version, ....
 
-      if (ITEMS.first == GEOMETRY_OBJECT_NAME) {
+      if (ITEMS.first == GEOMETRY_OBJECT_NAME && !ITEMS.second.is_null()) {                          // an object without a location [ null ] : R's NULL, see 'recursive_switch()'
 
         json11::Json INNER_ITEM = ITEMS.second;
 

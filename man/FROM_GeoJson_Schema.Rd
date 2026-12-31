@@ -21,7 +21,7 @@ FROM_GeoJson_Schema(
 \item{To_List}{either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.}
 }
 \value{
-a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude.
+a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude. A geometry object given by \emph{geometry_name} that is \emph{null} is NULL too, also if \emph{Average_Coordinates} is TRUE.
 }
 \description{
 reads GeoJson data using a one-word-schema

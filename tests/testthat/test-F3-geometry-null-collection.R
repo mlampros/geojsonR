@@ -151,6 +151,47 @@ testthat::test_that("a geometry that is neither null nor a valid geometry object
 })
 
 
+testthat::test_that("a null geometry named by 'geometry_name' gives a list element with the value NULL", {
+
+  for (nam in c("location", "geometry")) {
+    for (average in c(FALSE, TRUE)) {
+      for (to_list in c(FALSE, TRUE)) {
+        fun <- function(js) FROM_GeoJson_Schema(js, geometry_name = nam, Average_Coordinates = average, To_List = to_list)
+
+        res <- fun(paste0('{"a":1,"', nam, '":null,"name":"x"}'))
+        testthat::expect_identical(res, stats::setNames(list(1, NULL, "x"), c("a", nam, "name")), info = nam)
+        testthat::expect_identical(res, FROM_GeoJson_Schema(paste0('{"a":1,"', nam, '":null,"name":"x"}')), info = nam)
+
+        testthat::expect_identical(fun(paste0('{"', nam, '":null}')), stats::setNames(list(NULL), nam), info = nam)
+      }
+    }
+  }
+})
+
+
+testthat::test_that("a null member does not change the geometry named by 'geometry_name'", {
+
+  for (geom in c(pnt(1, 2), lin, pol, gcol(pnt(1, 2), lin), gcol())) {
+    for (to_list in c(FALSE, TRUE)) {
+      res <- FROM_GeoJson_Schema(paste0('{"a":null,"location":', geom, ',"z":null}'), geometry_name = "location", To_List = to_list)
+      testthat::expect_identical(res, list(a = NULL, location = FROM_GeoJson(geom, To_List = to_list), z = NULL), info = geom)
+    }
+    res <- FROM_GeoJson_Schema(paste0('{"a":null,"location":', geom, '}'), geometry_name = "location", Average_Coordinates = TRUE)
+    testthat::expect_identical(res$location, FROM_GeoJson(geom, Average_Coordinates = TRUE), info = geom)
+  }
+})
+
+
+testthat::test_that("an object without the member 'geometry_name' stays without it, and an invalid geometry still gives an error", {
+
+  testthat::expect_identical(FROM_GeoJson_Schema('{"name":"x"}', geometry_name = "location"), list(name = "x"))
+
+  for (geom in c("{}", "5", "[]", '"Point"', "false", '{"type":null}', '{"type":"Circle","coordinates":[1,2]}', gcol("null"))) {
+    testthat::expect_error(FROM_GeoJson_Schema(paste0('{"location":', geom, '}'), geometry_name = "location"), info = geom)
+  }
+})
+
+
 testthat::test_that("arrays of 0, 1, 2 and more items keep their items, their order and their types", {
 
   testthat::expect_identical(shiny_from_JSON("[]"), list())
