@@ -420,6 +420,75 @@ public:
   }
 
 
+  // adds the average of the last geometry (if it has one) as the next row of 'averages' and clears the private-variable
+  //
+
+  void add_average(arma::mat& averages, unsigned int& count) {
+
+    if (flatten_coords_pr.n_elem == 2) {
+
+      averages.row(count) = flatten_coords_pr;
+
+      count++;
+    }
+
+    flatten_coords_pr.clear();
+  }
+
+
+  // the average of the first 'count' rows of 'averages' [ empty if there are none ]
+  //
+
+  void average_of_averages(arma::mat& averages, unsigned int count) {
+
+    averages.resize(count, 2);
+
+    flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(averages, 0));
+  }
+
+
+  // any geometry-object, including a (nested) geometry-collection
+  //
+
+  Rcpp::List any_geometry(const json11::Json& input_geom, bool average_coordinates, bool to_list) {
+
+    std::string res_type = input_geom["type"].string_value();
+
+    if (res_type == "GeometryCollection") {
+
+      return geom_collection_OBJ(input_geom, average_coordinates, to_list);
+    }
+
+    int polygon_size = input_geom["coordinates"].array_items().size();
+
+    Rcpp::List RES_geom;
+
+    RES_geom["type"] = res_type;
+
+    if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
+
+      RES_geom["coordinates"] = geom_OBJ(res_type, input_geom, polygon_size, average_coordinates, to_list)["unlist_OBJ"];}         // unlist object
+
+    else {
+
+      RES_geom["coordinates"] = geom_OBJ(res_type, input_geom, polygon_size, average_coordinates, to_list);
+    }
+
+    return RES_geom;
+  }
+
+
+  // the 'geometry' member of a "Feature" [ null, if the feature has no location : R's NULL ]
+  //
+
+  SEXP feature_geometry(const json11::Json& input_geom, bool average_coordinates, bool to_list) {
+
+    if (input_geom.is_null()) return R_NilValue;
+
+    return any_geometry(input_geom, average_coordinates, to_list);
+  }
+
+
   // geometry-collection
   //
 
@@ -433,7 +502,9 @@ public:
 
     unsigned int SIZE = col_array.size();
 
-    Rcpp::List geoms_tmp;
+    Rcpp::List geoms_tmp(SIZE);
+
+    unsigned int ITER_AVG = 0;
 
     arma::mat outer_avg;
 
@@ -444,39 +515,17 @@ public:
 
     for (unsigned int f = 0; f < SIZE; f++) {
 
-      json11::Json iter = col_array[f];
-
-      std::string res_type = iter["type"].string_value();
-
-      Rcpp::List RES_inner;
-
-      RES_inner["type"] = res_type;
-
-      int polygon_size = iter["coordinates"].array_items().size();
-
-      if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
-
-        RES_inner["coordinates"] = geom_OBJ(res_type, iter, polygon_size, average_coordinates, to_list)["unlist_OBJ"];         // unlist object
-      }
-
-      else {
-
-        RES_inner["coordinates"] = geom_OBJ(res_type, iter, polygon_size, average_coordinates, to_list);
-      }
+      geoms_tmp[f] = any_geometry(col_array[f], average_coordinates, to_list);
 
       if (average_coordinates && !to_list) {
 
-        outer_avg.row(f) = flatten_coords_pr;
-
-        flatten_coords_pr.clear();                  // each time it's called : it first assigns to arma::mat then clears the private-variable [ due to "inside-class-loop" ]
+        add_average(outer_avg, ITER_AVG);
       }
-
-      geoms_tmp.push_back(RES_inner);
     }
 
     if (average_coordinates && !to_list) {
 
-      flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg, 0));
+      average_of_averages(outer_avg, ITER_AVG);
     }
 
     RES_col["geometries"] = geoms_tmp;
@@ -509,11 +558,13 @@ public:
 
     else if (json.is_array()) {
 
-      Rcpp::List recurs_out_array;
+      const json11::Json::array& tmp_items = json.array_items();
 
-      for (auto& second_item : json.array_items()) {
+      Rcpp::List recurs_out_array(tmp_items.size());
 
-        recurs_out_array.push_back(Rcpp::wrap(recursive_switch(second_item)));          // recursion of 'arrays' for geojson files is limited only to the "properties" member (unknown depth of array AND unknown type of item of each array). This because recursion is slower than a for loop
+      for (unsigned int i = 0; i < tmp_items.size(); i++) {
+
+        recurs_out_array[i] = recursive_switch(tmp_items[i]);                           // recursion of 'arrays' for geojson files is limited only to the "properties" member (unknown depth of array AND unknown type of item of each array). This because recursion is slower than a for loop
       }
 
       return recurs_out_array;
@@ -585,26 +636,7 @@ public:
 
       else if (iter.first == "geometry") {
 
-        json11::Json tmp_geom = input_obj["geometry"];
-
-        std::string res_type = tmp_geom["type"].string_value();
-
-        int polygon_size = tmp_geom["coordinates"].array_items().size();
-
-        Rcpp::List RES_OUT_feat;
-
-        RES_OUT_feat["type"] = res_type;
-
-        if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
-
-          RES_OUT_feat["coordinates"] = geom_OBJ(res_type, tmp_geom, polygon_size, average_coordinates, to_list)["unlist_OBJ"];}                           // unlist object
-
-        else {
-
-          RES_OUT_feat["coordinates"] = geom_OBJ(res_type, tmp_geom, polygon_size, average_coordinates, to_list);
-        }
-
-        RES_feat["geometry"] = RES_OUT_feat;
+        RES_feat["geometry"] = feature_geometry(iter.second, average_coordinates, to_list);
       }
 
       else if (iter.first == "properties" && !flatten_coords) {
@@ -638,26 +670,7 @@ public:
 
       if (iter.first == "geometry") {                                                           // In 'Feature' the property-name of each geometry-object is 'geometry'
 
-        json11::Json tmp_geom = input_obj["geometry"];
-
-        std::string res_type = tmp_geom["type"].string_value();
-
-        int polygon_size = tmp_geom["coordinates"].array_items().size();
-
-        Rcpp::List RES_OUT_feat;
-
-        RES_OUT_feat["type"] = res_type;
-
-        if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
-
-          RES_OUT_feat["coordinates"] = geom_OBJ(res_type, tmp_geom, polygon_size, average_coordinates, to_list)["unlist_OBJ"];}                           // unlist object
-
-        else {
-
-          RES_OUT_feat["coordinates"] = geom_OBJ(res_type, tmp_geom, polygon_size, average_coordinates, to_list);
-        }
-
-        RES_feat["geometry"] = RES_OUT_feat;
+        RES_feat["geometry"] = feature_geometry(iter.second, average_coordinates, to_list);
       }
 
       else {
@@ -697,9 +710,9 @@ public:
 
       else if (iter.first == "features") {
 
-        Rcpp::List lst_feats;
-
         json11::Json::array tmp_arr = input_obj["features"].array_items();
+
+        Rcpp::List lst_feats(tmp_arr.size());
 
         unsigned int ITER_AVG = 0;
 
@@ -710,23 +723,19 @@ public:
           outer_avg.set_size(tmp_arr.size(), 2);
         }
 
-        for (auto& itf : tmp_arr) {
+        for (unsigned int i = 0; i < tmp_arr.size(); i++) {
 
-          lst_feats.push_back(feature_OBJ(itf, flatten_coords, average_coordinates, to_list));
+          lst_feats[i] = feature_OBJ(tmp_arr[i], flatten_coords, average_coordinates, to_list);
 
           if (average_coordinates && !to_list) {
 
-            outer_avg.row(ITER_AVG) = flatten_coords_pr;
-
-            flatten_coords_pr.clear();                       // each time it's called : it first assigns to arma::mat then clears the private-variable [ due to "inside-class-loop" ]
-
-            ITER_AVG++;
+            add_average(outer_avg, ITER_AVG);
           }
         }
 
         if (average_coordinates && !to_list) {
 
-          flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg, 0));
+          average_of_averages(outer_avg, ITER_AVG);
         }
 
         RES_feat_col["features"] = lst_feats;
@@ -749,9 +758,9 @@ public:
 
       if (iter.first == "features") {
 
-        Rcpp::List lst_feats;
-
         json11::Json::array tmp_arr = input_obj["features"].array_items();
+
+        Rcpp::List lst_feats(tmp_arr.size());
 
         unsigned int ITER_AVG = 0;
 
@@ -762,23 +771,19 @@ public:
           outer_avg.set_size(tmp_arr.size(), 2);
         }
 
-        for (auto& itf : tmp_arr) {
+        for (unsigned int i = 0; i < tmp_arr.size(); i++) {
 
-          lst_feats.push_back(feature_OBJ_schema(itf, average_coordinates, to_list));        // In 'FeatureCollection' the property-name of each geometry-object is 'geometry'
+          lst_feats[i] = feature_OBJ_schema(tmp_arr[i], average_coordinates, to_list);        // In 'FeatureCollection' the property-name of each geometry-object is 'geometry'
 
           if (average_coordinates && !to_list) {
 
-            outer_avg.row(ITER_AVG) = flatten_coords_pr;
-
-            flatten_coords_pr.clear();                       // each time it's called : it first assigns to arma::mat then clears the private-variable [ due to "inside-class-loop" ]
-
-            ITER_AVG++;
+            add_average(outer_avg, ITER_AVG);
           }
         }
 
         if (average_coordinates && !to_list) {
 
-          flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg, 0));
+          average_of_averages(outer_avg, ITER_AVG);
         }
 
         RES_feat_col[iter.first] = lst_feats;

@@ -6,7 +6,7 @@
 #' @param Flatten_Coords either TRUE or FALSE. If TRUE then the properties member of the geojson file will be omitted during parsing.
 #' @param Average_Coordinates either TRUE or FALSE. If TRUE then additionally a geojson-dump and the average latitude and longitude of the geometry object will be returned.
 #' @param To_List either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.
-#' @return a (nested) list
+#' @return a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude.
 #' @details
 #' The \emph{FROM_GeoJson} function is based on the 'RFC 7946' specification. Thus, geojson files/strings which include property-names other than the 'RFC 7946' specifies will return an error. To avoid errors of
 #' that kind a user should take advantage of the \emph{FROM_GeoJson_Schema} function, which is not as strict concerning the property names.
@@ -74,7 +74,7 @@ FROM_GeoJson = function(url_file_string, Flatten_Coords = FALSE, Average_Coordin
 #' @param geometry_name a string specifying the geometry name in the geojson string/file. The \emph{geometry_name} functions as a one-word schema and can significantly speed up the parsing of the data.
 #' @param Average_Coordinates either TRUE or FALSE. If TRUE then additionally a geojson-dump and the average latitude and longitude of the geometry object will be returned.
 #' @param To_List either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.
-#' @return a (nested) list
+#' @return a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude.
 #' @details
 #' This function is appropriate when the property-names do not match exactly the 'RFC 7946' specification ( for instance if the \emph{geometry} object-name appears as \emph{location} as is the case sometimes in mongodb queries ).
 #' The user can then specify the \emph{geometry_name} as it exactly appears in the .geojson string/file (consult the example for more details). If no \emph{geometry_name} is given then recursion will be used, which increases the processing time.

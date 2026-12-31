@@ -5,6 +5,8 @@
 * *save_R_list_Features_2_FeatureCollection* now writes every polygon of a *MultiPolygon* with its own holes (before, the first polygon could be written again in place of a later one), and chooses the nesting of the coordinates from the geometry type, so that a *Polygon* given as a list of matrices and a *MultiPolygon* with a single polygon are valid GeoJson. Quotes, backslashes and line breaks in the *id* and in the names and values of the *properties* are escaped. The output changes for these inputs
 * *save_R_list_Features_2_FeatureCollection* now gives an error for missing or non-finite values (*NA*, *NaN*, *Inf*) in the *id*, the *properties* or the *coordinates*, for empty lists or matrices inside a list of *coordinates*, and for a Feature that does not have exactly the attributes *type*, *id*, *properties* and *geometry*. Before, most of these inputs gave invalid GeoJson
 * *save_R_list_Features_2_FeatureCollection* and *merge_files* now give an error if the output file can not be written
+* *FROM_GeoJson* and *FROM_GeoJson_Schema* now read a *Feature* without a location (*"geometry": null*, returned as a list element *geometry* with the value NULL) and a *GeometryCollection* inside a *Feature* or another *GeometryCollection*. Before, a single such feature stopped the reading of the whole data. With *Average_Coordinates = TRUE* the features without coordinates are left out of the average, which is empty if there are none with coordinates. The results for data that could be read before do not change
+* *FROM_GeoJson*, *FROM_GeoJson_Schema* and *shiny_from_JSON* read long collections and arrays faster and with less memory: the time now grows linearly with the number of items and no longer quadratically
 
 
 ## geojsonR 1.1.2
