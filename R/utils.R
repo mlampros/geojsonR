@@ -177,7 +177,7 @@ Dump_From_GeoJson = function(url_file) {
 #'
 #' @param data a list specifying the geojson geometry object
 #' @param stringify either TRUE or FALSE, specifying if the output should also include a geojson-dump (as a character string)
-#' @return a List
+#' @return a List. In the geojson-dump a missing value (NA) of the 'properties' is written as null
 #' @export
 #' @docType class
 #' @importFrom R6 R6Class
