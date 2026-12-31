@@ -1232,6 +1232,8 @@ void merge_json(const std::string& input_folder, std::string output_file, std::s
 
   out.open(output_file, std::ios::app);
 
+  if (!out.is_open()) Rcpp::stop("The output file can not be opened for writing: " + output_file);
+
   for (unsigned int i = 0; i < all_files.size(); i++) {
 
     std::string data_in;
@@ -1278,6 +1280,8 @@ void merge_json(const std::string& input_folder, std::string output_file, std::s
   }
 
   out.close();
+
+  if (out.fail()) Rcpp::stop("The data could not be written completely to the output file: " + output_file);
 }
 
 
@@ -1403,7 +1407,7 @@ std::string inner_coords(Rcpp::List geom_lst, int z, bool polygon_interior = fal
 std::string Polygon_with_interior_rings(Rcpp::List geom_lst, int i, bool verbose) {
 
   if (verbose) Rcpp::Rcout << "Input Feature: " << i+1 << "  --  POLYGON with INTERIOR Rings!" << std::endl;
-  Rcpp::List Poly_interior = geom_lst[0];
+  Rcpp::List Poly_interior = geom_lst;                              // the rings of 1 polygon : the outer ring and then the holes
   std::vector<std::string> all_interiors;
   std::string coords;
 
@@ -1431,6 +1435,114 @@ std::string Polygon_with_interior_rings(Rcpp::List geom_lst, int i, bool verbose
 
 
 
+// inner functions for 'SAVE_R_list_Features_2_FeatureCollection'
+// which check the input before it is written
+//
+
+// the text of a JSON string without the surrounding quotes
+
+static std::string escape_string(const std::string& value) {
+
+  std::string quoted = json11::Json(value).dump();
+
+  return quoted.substr(1, quoted.size() - 2);
+}
+
+
+// TRUE if an object of length 1 is NA, NaN or infinite
+
+static bool is_missing_value(SEXP value) {
+
+  if (Rf_length(value) != 1) return false;
+
+  if (TYPEOF(value) == REALSXP) return !R_FINITE(REAL(value)[0]);
+  if (TYPEOF(value) == INTSXP) return INTEGER(value)[0] == NA_INTEGER;
+  if (TYPEOF(value) == STRSXP) return STRING_ELT(value, 0) == NA_STRING;
+
+  return false;
+}
+
+
+// returns the properties with escaped names (a copy, the list of the user does not change)
+
+static Rcpp::List check_properties(Rcpp::List props, int i) {
+
+  SEXP nams = Rf_getAttrib(props, R_NamesSymbol);
+
+  if (Rf_isNull(nams)) return props;
+
+  Rcpp::CharacterVector nams_props(nams);
+  Rcpp::CharacterVector nams_escaped(nams_props.size());
+
+  for (int k = 0; k < nams_props.size(); k++) {
+
+    std::string tmp_name = Rcpp::as<std::string>(nams_props[k]);
+
+    if (is_missing_value(VECTOR_ELT(props, k))) {
+      Rcpp::stop("The 'properties' can not include missing or non-finite values (NA, NaN, Inf)! Sublist:" + std::to_string(i+1) + " properties-item:" + std::to_string(k+1) + " name:'" + tmp_name + "'");
+    }
+
+    nams_escaped[k] = escape_string(tmp_name);
+  }
+
+  Rcpp::List res(Rf_shallow_duplicate(props));
+  res.names() = nams_escaped;
+
+  return res;
+}
+
+
+// the numbers of a ring must be finite
+
+static void check_finite(const Rcpp::NumericMatrix& ring, int i) {
+
+  for (R_xlen_t k = 0; k < ring.size(); k++) {
+    if (!R_FINITE(ring[k])) {
+      Rcpp::stop("The 'coordinates' can not include missing or non-finite values (NA, NaN, Inf)! Sublist:" + std::to_string(i+1));
+    }
+  }
+}
+
+
+// each item of a polygon must be a matrix with at least 1 row and with finite numbers
+
+static void check_rings(Rcpp::List rings, int i) {
+
+  if (rings.size() == 0) Rcpp::stop("The 'coordinates' can not include an empty list! Sublist:" + std::to_string(i+1));
+
+  for (int k = 0; k < rings.size(); k++) {
+
+    SEXP ring = VECTOR_ELT(rings, k);
+
+    if (!Rf_isMatrix(ring) || !(TYPEOF(ring) == REALSXP || TYPEOF(ring) == INTSXP || TYPEOF(ring) == LGLSXP)) {
+      Rcpp::stop("Each ring of a polygon in the 'coordinates' must be a numeric matrix! Sublist:" + std::to_string(i+1));
+    }
+
+    if (Rf_nrows(ring) == 0) Rcpp::stop("The 'coordinates' can not include an empty matrix! Sublist:" + std::to_string(i+1));
+
+    check_finite(Rcpp::as<Rcpp::NumericMatrix>(ring), i);
+  }
+}
+
+
+// the 'type' is looked up by name because it can come after the 'coordinates'
+
+static bool is_multipolygon(Rcpp::List geom) {
+
+  if (!geom.containsElementNamed("type")) return false;
+
+  SEXP type_geom = geom["type"];
+
+  if (TYPEOF(type_geom) != STRSXP || Rf_length(type_geom) != 1) return false;
+
+  std::string tmp_type = Rcpp::as<std::string>(type_geom);
+
+  return tmp_type == "MultiPolygon" || tmp_type == "MULTIPOLYGON";
+}
+
+
+
+
 // This function takes GeoJson Features in form of R lists and write those Features to a 'FeatureCollection'
 //
 
@@ -1438,18 +1550,18 @@ std::string Polygon_with_interior_rings(Rcpp::List geom_lst, int i, bool verbose
 std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string path_to_file = "", bool verbose = false) {
 
   std::vector<std::string> allowed_attributes = {"type", "id", "properties", "geometry"};
-  std::sort(allowed_attributes.begin(), allowed_attributes.end());                                // sort both the 'allowed_attributes' and 'input_attrubutes' so that 'std::equal' can function properly
+  std::sort(allowed_attributes.begin(), allowed_attributes.end());                                // sort both the 'allowed_attributes' and 'input_attrubutes' so that they can be compared
   std::map<int, std::map<std::string, std::string> > OUTER_map;
 
   for (unsigned int i = 0; i < x.size(); i++) {                                                   // 'x' is a list of 'Features'
 
     Rcpp::List sublist = x[i];
 
-    Rcpp::CharacterVector nams_sublist = sublist.names();
+    Rcpp::CharacterVector nams_sublist;
+    if (!Rf_isNull(Rf_getAttrib(sublist, R_NamesSymbol))) nams_sublist = sublist.names();
     std::vector<std::string> input_attrubutes = Rcpp::as<std::vector<std::string> >(nams_sublist);
     std::sort(input_attrubutes.begin(), input_attrubutes.end());
-    bool result = std::equal(input_attrubutes.begin(), input_attrubutes.end(), allowed_attributes.begin());
-    if (!result) Rcpp::stop("The input lists / sublists must include the following names: 'type', 'id', 'properties' and 'geometry'!");
+    if (input_attrubutes != allowed_attributes) Rcpp::stop("The input lists / sublists must include the following names: 'type', 'id', 'properties' and 'geometry'!");
 
     std::map<std::string, std::string> INNER_map;
 
@@ -1480,10 +1592,12 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
         std::string ID;
 
+        if (is_missing_value(sexp_obj)) Rcpp::stop("The 'id' can not be a missing or non-finite value (NA, NaN, Inf)! Sublist:" + std::to_string(i+1));
+
         if (DATA_TYPE(sexp_obj) == "string") {
           std::string inner_data = sublist[inner_name];
           ID = inner_data;
-          INNER_map["id"] = "\"id\":\"" + inner_data + "\"";
+          INNER_map["id"] = "\"id\":\"" + escape_string(inner_data) + "\"";
         }
         else if (DATA_TYPE(sexp_obj) == "int") {
           int inner_data = sublist[inner_name];
@@ -1500,7 +1614,7 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
         if (DATA_TYPE(sexp_obj) == "list") {
 
-          Rcpp::List inner_props = sublist[inner_name];
+          Rcpp::List inner_props = check_properties(sublist[inner_name], i);
           Rcpp::CharacterVector nams_props = inner_props.names();
           std::vector<std::string> props_vec;
 
@@ -1512,7 +1626,7 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
             if (DATA_TYPE(sexp_prop) == "string") {
               std::string inner_prop_str = inner_props[inner_name_props];
-              tmp_prop = "\"" + inner_name_props + "\"" + ":" + "\"" + inner_prop_str + "\"";
+              tmp_prop = "\"" + inner_name_props + "\"" + ":" + "\"" + escape_string(inner_prop_str) + "\"";
             }
             else if (DATA_TYPE(sexp_prop) == "double") {
               double tmp_double = inner_props[inner_name_props];
@@ -1594,11 +1708,17 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
                 Rcpp::List geom_lst = inner_geom[inner_name_geom];
 
-                if (geom_lst.size() == 1) {                                                                      // 1st. case: If the list is of length 1, I expect that the Geometry is a Polygon with Interior rings (such as Countries with enclaves, see South Africa & Lesotho or Italy & (Vatican, San Marino)). This list will include 2 or more numeric matrices.
+                if (geom_lst.size() == 0) Rcpp::stop("The 'coordinates' can not include an empty list! Sublist:" + std::to_string(i+1));
 
-                  coords = Polygon_with_interior_rings(geom_lst, i, verbose);
+                if (!is_multipolygon(inner_geom)) {                                                              // 1st. case: a Polygon with Interior rings (such as Countries with enclaves, see South Africa & Lesotho or Italy & (Vatican, San Marino)). Either a list of numeric matrices or a list of length 1 which includes this list.
+
+                  SEXP first_item = geom_lst[0];
+                  Rcpp::List rings = (geom_lst.size() == 1 && TYPEOF(first_item) == VECSXP) ? Rcpp::List(first_item) : geom_lst;
+
+                  check_rings(rings, i);
+                  coords = Polygon_with_interior_rings(rings, i, verbose);
                 }
-                else {                                                                                           // 2nd. case: Here I expect that the Geometry is a Multipolygon (a list of length > 1, where each sublist is a numeric matrix)
+                else {                                                                                           // 2nd. case: a Multipolygon (a list where each sublist is a numeric matrix or a list of numeric matrices)
 
                   if (verbose) Rcpp::Rcout << "Input Feature: " << i+1 << "  --  MULTIPOLYGON!!" << std::endl;
 
@@ -1610,10 +1730,12 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
                     if (DATA_TYPE(sexp_inner_geom) == "list") {
 
-                      geom_str_poly = Polygon_with_interior_rings(geom_lst, i, verbose);
+                      check_rings(sexp_inner_geom, i);
+                      geom_str_poly = Polygon_with_interior_rings(sexp_inner_geom, i, verbose);
                     }
                     else if (DATA_TYPE(sexp_inner_geom) == "NUMERIC_matrix_array_vector") {
 
+                      check_rings(Rcpp::List::create(sexp_inner_geom), i);
                       geom_str_poly = inner_coords(geom_lst, z, false);
                     }
                     else {
@@ -1642,6 +1764,8 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
                 Rcpp::NumericMatrix geom_mt_single = Rcpp::as<Rcpp::NumericMatrix>(inner_geom[inner_name_geom]);             // this matrix will have 2 columns (longitude and latitude)
                 std::string geom_str_poly_single;
 
+                check_finite(geom_mt_single, i);
+
                 for (int w1 = 0; w1 < geom_mt_single.nrow(); w1++) {
 
                   Rcpp::NumericVector tmp_inner = geom_mt_single.row(w1);
@@ -1666,6 +1790,8 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
                     coords += "]]";
                   }
                 }
+
+                if (is_multipolygon(inner_geom) && geom_mt_single.nrow() > 0) coords = "[" + coords + "]";                   // a MultiPolygon has 1 level more than a Polygon
               }
               else {
                 Rcpp::stop("In case that the name of the input object equals to 'geometry' then the 'coordinates' attribute MUST be either a list OR a NUMERIC matrix (of type double because the coordinates are normally latitudes and longitudes)! Sublist:" + std::to_string(i+1) + " geometry:" + std::to_string(j+1));
@@ -1723,8 +1849,10 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
   if (path_to_file != "") {
 
     std::ofstream out(path_to_file);
+    if (!out.is_open()) Rcpp::stop("The output file can not be opened for writing: " + path_to_file);
     out << feature_collection_str;
     out.close();
+    if (out.fail()) Rcpp::stop("The data could not be written completely to the output file: " + path_to_file);
   }
 
   return feature_collection_str;
