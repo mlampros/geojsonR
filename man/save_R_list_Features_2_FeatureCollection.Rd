@@ -18,7 +18,7 @@ save_R_list_Features_2_FeatureCollection(
 \item{verbose}{a boolean. If TRUE then information will be printed out in the console}
 }
 \value{
-a FeatureCollection in form of a character string
+a FeatureCollection in form of a character string. The numbers are written with 6 decimals, or with up to 17 significant digits if they need more, so that the same numbers are read back
 
 a FeatureCollection saved in a file
 }

@@ -575,7 +575,7 @@ Features_2Collection = function(Features_files_vec, bbox_vec = NULL, write_path 
 #' @param input_list a list object that includes 1 or more geojson R list Features
 #' @param path_to_file either an empty string ("") or a valid path to a file where the output FeatureCollection will be saved
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
-#' @return a FeatureCollection in form of a character string
+#' @return a FeatureCollection in form of a character string. The numbers are written with 6 decimals, or with up to 17 significant digits if they need more, so that the same numbers are read back
 #' @return a FeatureCollection saved in a file
 #' @details
 #'

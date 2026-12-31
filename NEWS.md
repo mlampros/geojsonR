@@ -8,6 +8,7 @@
 * *FROM_GeoJson* and *FROM_GeoJson_Schema* now read a *Feature* without a location (*"geometry": null*, returned as a list element *geometry* with the value NULL) and a *GeometryCollection* inside a *Feature* or another *GeometryCollection*. Before, a single such feature stopped the reading of the whole data. With *Average_Coordinates = TRUE* the features without coordinates are left out of the average, which is empty if there are none with coordinates. The results for data that could be read before do not change
 * *FROM_GeoJson*, *FROM_GeoJson_Schema* and *shiny_from_JSON* read long collections and arrays faster and with less memory: the time now grows linearly with the number of items and no longer quadratically
 * The *Feature* and *FeatureCollection* methods of *TO_GeoJson* now write a missing value (*NA*) in the *properties* as *null* for all types, also inside integer vectors. Before, only a numeric *NA* became *null*: a logical *NA* was written as *true*, an integer *NA* as *-2147483648* and a character *NA* as the text *"NA"*. The *json_dump* changes for these inputs
+* *save_R_list_Features_2_FeatureCollection* now writes the *coordinates* and the numeric *properties* so that the same numbers are read back. Before, all numbers were rounded to 6 decimals without a message (*1.23e-8* was saved as *0.000000*). The output changes only for numbers that need more than 6 decimals: they are written with up to 17 significant digits
 
 
 ## geojsonR 1.1.2

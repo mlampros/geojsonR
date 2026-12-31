@@ -26,6 +26,8 @@
 #include <fstream>
 #include <dirent.h>
 #include <map>
+#include <cstdio>
+#include <cstdlib>
 
 #include <R.h>
 #include <Rinternals.h>
@@ -1353,6 +1355,27 @@ std::string DATA_TYPE(SEXP sublist) {
 
 
 
+// inner function for 'SAVE_R_list_Features_2_FeatureCollection' which gives the text of a number :
+// 6 decimals if they are read back as the same number, otherwise the fewest of 15, 16 or 17 significant
+// digits that are ( 17 digits are always enough for a double )
+//
+
+static std::string number_to_text(double value) {
+
+  std::string text = std::to_string(value);
+
+  for (int digits = 15; digits <= 17 && std::strtod(text.c_str(), nullptr) != value; digits++) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.*g", digits, value);
+    text = buf;
+  }
+
+  return text;
+}
+
+
+
+
 // inner function for 'SAVE_R_list_Features_2_FeatureCollection'
 // which concatenates the coordinates
 //
@@ -1383,7 +1406,7 @@ std::string inner_coords(Rcpp::List geom_lst, int z, bool polygon_interior = fal
       }
     }
 
-    geom_str_poly += "[" + std::to_string(first_item) + "," + std::to_string(second_item) + "]";
+    geom_str_poly += "[" + number_to_text(first_item) + "," + number_to_text(second_item) + "]";
 
     if (w < geom_mt.nrow() - 1) {
       geom_str_poly += ",";
@@ -1635,7 +1658,7 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
             }
             else if (DATA_TYPE(sexp_prop) == "double") {
               double tmp_double = inner_props[inner_name_props];
-              tmp_prop = "\"" + inner_name_props + "\"" + ":" + std::to_string(tmp_double);
+              tmp_prop = "\"" + inner_name_props + "\"" + ":" + number_to_text(tmp_double);
             }
             else if (DATA_TYPE(sexp_prop) == "int") {
               int tmp_int = inner_props[inner_name_props];
@@ -1786,7 +1809,7 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
                     coords += "[[";
                   }
 
-                  coords += "[" + std::to_string(first_item1) + "," + std::to_string(second_item1) + "]";
+                  coords += "[" + number_to_text(first_item1) + "," + number_to_text(second_item1) + "]";
 
                   if (w1 < geom_mt_single.nrow() - 1) {
                     coords += ",";
