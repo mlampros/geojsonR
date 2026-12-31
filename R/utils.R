@@ -10,6 +10,8 @@
 #' @details
 #' The \emph{FROM_GeoJson} function is based on the 'RFC 7946' specification. Thus, geojson files/strings which include property-names other than the 'RFC 7946' specifies will return an error. To avoid errors of
 #' that kind a user should take advantage of the \emph{FROM_GeoJson_Schema} function, which is not as strict concerning the property names.
+#'
+#' Only the first two numbers of each position (longitude and latitude) are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
 #' @export
 #' @examples
 #'
@@ -78,6 +80,9 @@ FROM_GeoJson = function(url_file_string, Flatten_Coords = FALSE, Average_Coordin
 #' The user can then specify the \emph{geometry_name} as it exactly appears in the .geojson string/file (consult the example for more details). If no \emph{geometry_name} is given then recursion will be used, which increases the processing time.
 #' In case that the input .geojson object is of \emph{type} : \emph{Point}, \emph{LineString}, \emph{MultiPoint}, \emph{Polygon}, \emph{GeometryCollection}, \emph{MultiLineString}, \emph{MultiPolygon},
 #'  \emph{Feature} or \emph{FeatureCollection} with a second attribute name : \emph{coordinates}, then the \emph{geometry_name} parameter is not necessary.
+#'
+#' Only the first two numbers of each position (longitude and latitude) of a geometry object are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
+#' This does not apply to data that is read by recursion, which is returned as it is.
 #' @export
 #' @examples
 #'

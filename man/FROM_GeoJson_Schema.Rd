@@ -31,6 +31,9 @@ This function is appropriate when the property-names do not match exactly the 'R
 The user can then specify the \emph{geometry_name} as it exactly appears in the .geojson string/file (consult the example for more details). If no \emph{geometry_name} is given then recursion will be used, which increases the processing time.
 In case that the input .geojson object is of \emph{type} : \emph{Point}, \emph{LineString}, \emph{MultiPoint}, \emph{Polygon}, \emph{GeometryCollection}, \emph{MultiLineString}, \emph{MultiPolygon},
  \emph{Feature} or \emph{FeatureCollection} with a second attribute name : \emph{coordinates}, then the \emph{geometry_name} parameter is not necessary.
+
+Only the first two numbers of each position (longitude and latitude) of a geometry object are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
+This does not apply to data that is read by recursion, which is returned as it is.
 }
 \examples{
 

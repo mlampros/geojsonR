@@ -44,6 +44,14 @@ private:
 
   arma::rowvec flatten_coords_pr;
 
+  // how many numbers of a position are read : at most the first 2 (longitude, latitude), further ones (such as an altitude) are ignored
+  //
+
+  static unsigned int position_size(const json11::Json::array& position) {
+
+    return position.size() > 2 ? 2 : position.size();
+  }
+
 
 public:
 
@@ -60,6 +68,11 @@ public:
     if (geom_OBJECT == "Point") {
 
       json11::Json::array tmp_point = input_obj["coordinates"].array_items();
+
+      if (tmp_point.size() < 2) {
+
+        Rcpp::stop("the 'coordinates' of a 'Point' must have at least 2 numbers (longitude and latitude) --> geom_OBJ() function");
+      }
 
       Rcpp::NumericVector res_point(2);                                             // in case of 'Point' by default return an Rcpp::NumericVector
 
@@ -102,11 +115,13 @@ public:
 
         json11::Json::array inner_array = tmp_array[i].array_items();
 
-        arma::rowvec inner_vec(inner_array.size());                       // initialize to_list = F
+        unsigned int size_pos = position_size(inner_array);
+
+        arma::rowvec inner_vec(size_pos);                                 // initialize to_list = F
 
         Rcpp::NumericVector res_LMP_sizeONE(2);                           // initialize to_list = T
 
-        for (unsigned int j = 0; j < inner_array.size(); j++) {
+        for (unsigned int j = 0; j < size_pos; j++) {
 
           if (to_list) {
 
@@ -173,11 +188,13 @@ public:
 
           json11::Json::array inner_array = tmp_array[i].array_items();
 
-          arma::rowvec inner_vec(inner_array.size());
+          unsigned int size_pos = position_size(inner_array);
+
+          arma::rowvec inner_vec(size_pos);
 
           Rcpp::NumericVector res_LMP_sizeMULTI(2);
 
-          for (unsigned int j = 0; j < inner_array.size(); j++) {
+          for (unsigned int j = 0; j < size_pos; j++) {
 
             if (to_list) {
 
@@ -255,11 +272,13 @@ public:
 
             json11::Json::array inner_array = tmp_array[i].array_items();
 
-            arma::rowvec inner_vec(inner_array.size());
+            unsigned int size_pos = position_size(inner_array);
+
+            arma::rowvec inner_vec(size_pos);
 
             Rcpp::NumericVector res_MPoly(2);
 
-            for (unsigned int j = 0; j < inner_array.size(); j++) {
+            for (unsigned int j = 0; j < size_pos; j++) {
 
               if (to_list) {
 
@@ -325,11 +344,13 @@ public:
 
               json11::Json::array inner_array = tmp_array[i].array_items();
 
-              arma::rowvec inner_vec(inner_array.size());
+              unsigned int size_pos = position_size(inner_array);
+
+              arma::rowvec inner_vec(size_pos);
 
               Rcpp::NumericVector res_MPolyMULTI(2);
 
-              for (unsigned int j = 0; j < inner_array.size(); j++) {
+              for (unsigned int j = 0; j < size_pos; j++) {
 
                 if (to_list) {
 

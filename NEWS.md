@@ -1,4 +1,9 @@
 
+## geojsonR 1.1.3
+
+* *FROM_GeoJson* and *FROM_GeoJson_Schema* now read positions with more than two numbers (such as an altitude) in all geometry types: the first two numbers are returned and the further ones are ignored, as was already the case for a *Point*. Before, such data gave an error, or could crash R with *To_List = TRUE*. A *Point* with fewer than two numbers now gives a clear error instead of crashing R. The results for positions with two numbers do not change
+
+
 ## geojsonR 1.1.2
 
 * I fixed broken url's

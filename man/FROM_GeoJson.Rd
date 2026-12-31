@@ -29,6 +29,8 @@ reads GeoJson data
 \details{
 The \emph{FROM_GeoJson} function is based on the 'RFC 7946' specification. Thus, geojson files/strings which include property-names other than the 'RFC 7946' specifies will return an error. To avoid errors of
 that kind a user should take advantage of the \emph{FROM_GeoJson_Schema} function, which is not as strict concerning the property names.
+
+Only the first two numbers of each position (longitude and latitude) are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
 }
 \examples{
 
