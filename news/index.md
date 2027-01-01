@@ -55,6 +55,9 @@
 - I removed the links of the vignette to the *shinyapps.io*
   applications, which are not available any more, and I updated the
   remaining links of the vignette and the README.md file
+- I removed the *SystemRequirements* field from the DESCRIPTION file:
+  the *libarmadillo* system library is not required, because the
+  *RcppArmadillo* package includes the Armadillo library
 - I added GitHub Actions workflows for the R CMD check, the package
   website and the CRAN release, and I removed the *tic* files
 

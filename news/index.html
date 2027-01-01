@@ -55,6 +55,7 @@
 <em>save_R_list_Features_2_FeatureCollection</em> now writes the <em>coordinates</em> and the numeric <em>properties</em> so that the same numbers are read back. Before, all numbers were rounded to 6 decimals without a message (<em>1.23e-8</em> was saved as <em>0.000000</em>). The output changes only for numbers that need more than 6 decimals: they are written with up to 17 significant digits</li>
 <li>I added <em>R_forceSymbols</em> to the <em>init.c</em> file to remove the NOTE of the CRAN checks about the registration of the native routines</li>
 <li>I removed the links of the vignette to the <em>shinyapps.io</em> applications, which are not available any more, and I updated the remaining links of the vignette and the README.md file</li>
+<li>I removed the <em>SystemRequirements</em> field from the DESCRIPTION file: the <em>libarmadillo</em> system library is not required, because the <em>RcppArmadillo</em> package includes the Armadillo library</li>
 <li>I added GitHub Actions workflows for the R CMD check, the package website and the CRAN release, and I removed the <em>tic</em> files</li>
 </ul></div>
     <div class="section level2">
