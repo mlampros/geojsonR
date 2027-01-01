@@ -21,7 +21,7 @@ FROM_GeoJson(
 \item{To_List}{either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.}
 }
 \value{
-a (nested) list
+a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude.
 }
 \description{
 reads GeoJson data
@@ -29,6 +29,8 @@ reads GeoJson data
 \details{
 The \emph{FROM_GeoJson} function is based on the 'RFC 7946' specification. Thus, geojson files/strings which include property-names other than the 'RFC 7946' specifies will return an error. To avoid errors of
 that kind a user should take advantage of the \emph{FROM_GeoJson_Schema} function, which is not as strict concerning the property names.
+
+Only the first two numbers of each position (longitude and latitude) are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
 }
 \examples{
 

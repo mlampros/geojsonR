@@ -1,4 +1,16 @@
 
+## geojsonR 1.1.3
+
+* *FROM_GeoJson* and *FROM_GeoJson_Schema* now read positions with more than two numbers (such as an altitude) in all geometry types: the first two numbers are returned and the further ones are ignored, as was already the case for a *Point*. Before, such data gave an error, or could crash R with *To_List = TRUE*. A *Point* with fewer than two numbers now gives a clear error instead of crashing R. The results for positions with two numbers do not change
+* *save_R_list_Features_2_FeatureCollection* now writes every polygon of a *MultiPolygon* with its own holes (before, the first polygon could be written again in place of a later one), and chooses the nesting of the coordinates from the geometry type, so that a *Polygon* given as a list of matrices and a *MultiPolygon* with a single polygon are valid GeoJson. Quotes, backslashes and line breaks in the *id* and in the names and values of the *properties* are escaped. The output changes for these inputs
+* *save_R_list_Features_2_FeatureCollection* now gives an error for missing or non-finite values (*NA*, *NaN*, *Inf*) in the *id*, the *properties* or the *coordinates*, for empty lists or matrices inside a list of *coordinates*, and for a Feature that does not have exactly the attributes *type*, *id*, *properties* and *geometry*. Before, most of these inputs gave invalid GeoJson
+* *save_R_list_Features_2_FeatureCollection* and *merge_files* now give an error if the output file can not be written
+* *FROM_GeoJson* and *FROM_GeoJson_Schema* now read a *Feature* without a location (*"geometry": null*, returned as a list element *geometry* with the value NULL) and a *GeometryCollection* inside a *Feature* or another *GeometryCollection*. Before, a single such feature stopped the reading of the whole data. With *Average_Coordinates = TRUE* the features without coordinates are left out of the average, which is empty if there are none with coordinates. In *FROM_GeoJson_Schema* the geometry object given by *geometry_name* can be *null* too (such as *"location": null*) and is returned as NULL. The results for data that could be read before do not change
+* *FROM_GeoJson*, *FROM_GeoJson_Schema* and *shiny_from_JSON* read long collections and arrays faster and with less memory: the time now grows linearly with the number of items and no longer quadratically
+* The *Feature* and *FeatureCollection* methods of *TO_GeoJson* now write a missing value (*NA*) in the *properties* as *null* for all types, also inside integer vectors. Before, only a numeric *NA* became *null*: a logical *NA* was written as *true*, an integer *NA* as *-2147483648* and a character *NA* as the text *"NA"*. The *json_dump* changes for these inputs
+* *save_R_list_Features_2_FeatureCollection* now writes the *coordinates* and the numeric *properties* so that the same numbers are read back. Before, all numbers were rounded to 6 decimals without a message (*1.23e-8* was saved as *0.000000*). The output changes only for numbers that need more than 6 decimals: they are written with up to 17 significant digits
+
+
 ## geojsonR 1.1.2
 
 * I fixed broken url's

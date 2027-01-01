@@ -18,7 +18,7 @@ save_R_list_Features_2_FeatureCollection(
 \item{verbose}{a boolean. If TRUE then information will be printed out in the console}
 }
 \value{
-a FeatureCollection in form of a character string
+a FeatureCollection in form of a character string. The numbers are written with 6 decimals, or with up to 17 significant digits if they need more, so that the same numbers are read back
 
 a FeatureCollection saved in a file
 }
@@ -27,9 +27,10 @@ creates a FeatureCollection from R list objects ( see the details section about 
 }
 \details{
 \itemize{
-    \item it allows the following attributes: \emph{'type'}, \emph{'id'}, \emph{'properties'} and \emph{'geometry'}
+    \item each Feature must include exactly the following attributes: \emph{'type'}, \emph{'id'}, \emph{'properties'} and \emph{'geometry'}
     \item it allows only coordinates of type \emph{'Polygon'} or \emph{'MultiPolygon'} to be processed. In case of a \emph{'Polygon'} there are 2 cases: (a.) Polygon WITHOUT interior rings (a numeric matrix is expected) and (b.) Polygon WITH interior rings (a list of numeric matrices is expected). See the test-cases if you receive an error for the correct format of the input data. In case of a \emph{'MultiPolygon'} both Polygons with OR without interior rings can be included. Multipolygons are of the form: list of lists where each SUBLIST can be either a numeric matrix (Polygon without interior rings) or a list (Polygon with interior rings)
     \item the \emph{properties} attribute must be a list that can take only \emph{character strings}, \emph{numeric} and \emph{integer} values of SIZE 1. In case that any of the input properties is of SIZE > 1 then it will throw an error.
+    \item missing or non-finite values (\emph{NA}, \emph{NaN}, \emph{Inf}) in the \emph{id}, the \emph{properties} or the \emph{coordinates} will throw an error, and so will a \emph{path_to_file} that can not be written
 }
 
 The \emph{input_list} parameter can be EITHER created from scratch OR GeoJson Features (in form of a FeatureCollection) can be loaded in R and modified so that this list can be processed by this function

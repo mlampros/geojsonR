@@ -196,6 +196,15 @@ public:
   }
 
 
+  // integer of the 'properties' member : NA becomes null [ json11 does this only for a 'double' ]
+  //
+
+  json11::Json int_or_null(int value) {
+
+    return value == NA_INTEGER ? json11::Json() : json11::Json(value);
+  }
+
+
   // recursive function for the 'properties' member of the 'Feature' object [ if stringify = TRUE ]
   // For, the 'TYPEOF()', 'LENGTH', 'REALSXP', 'LGLSXP etc. SEE :
   // http://adv-r.had.co.nz/C-interface.html, https://github.com/hadley/pryr/blob/master/src/typename.cpp,
@@ -227,20 +236,28 @@ public:
         else if (TYPEOF(rec_prop[f]) == INTSXP) {
           
           int tmp_dbl_int = Rcpp::as<int>(rec_prop[f]);
-          
-          properties_OBJ[tmp_nam] = json11::Json(tmp_dbl_int);}
+
+          properties_OBJ[tmp_nam] = int_or_null(tmp_dbl_int);}
 
         else if (TYPEOF(rec_prop[f]) == LGLSXP) {
 
-          bool tmp_bool = rec_prop[f];
+          int tmp_lgl = LOGICAL(rec_prop[f])[0];                      // 'int' and not 'bool', because a 'bool' can not hold NA
 
-          properties_OBJ[tmp_nam] = json11::Json(tmp_bool);}
+          properties_OBJ[tmp_nam] = tmp_lgl == NA_LOGICAL ? json11::Json() : json11::Json(tmp_lgl != 0);}
 
         else if (TYPEOF(rec_prop[f]) == STRSXP) {
 
-          std::string tmp_str = Rcpp::as<std::string>(rec_prop[f]);
+          if (STRING_ELT(rec_prop[f], 0) == NA_STRING) {
 
-          properties_OBJ[tmp_nam] = json11::Json(tmp_str);}
+            properties_OBJ[tmp_nam] = json11::Json();}
+
+          else {
+
+            std::string tmp_str = Rcpp::as<std::string>(rec_prop[f]);
+
+            properties_OBJ[tmp_nam] = json11::Json(tmp_str);
+          }
+        }
 
         else if (TYPEOF(rec_prop[f]) == NILSXP) {
 
@@ -272,7 +289,14 @@ public:
           
           std::vector<int> arr_vec_int = Rcpp::as<std::vector<int>>(rec_prop[f]);
           
-          properties_OBJ[tmp_nam] = json11::Json(arr_vec_int);}
+          json11::Json::array arr_json;
+
+          for (unsigned int i = 0; i < arr_vec_int.size(); i++) {
+
+            arr_json.push_back(int_or_null(arr_vec_int[i]));
+          }
+
+          properties_OBJ[tmp_nam] = json11::Json(arr_json);}
 
         else if (TYPEOF(rec_prop[f]) == VECSXP) {
 

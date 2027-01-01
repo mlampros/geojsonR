@@ -8,7 +8,7 @@
 # utl <- TO_GeoJson$new()
 }
 \value{
-a List
+a List. In the geojson-dump a missing value (NA) of the 'properties' is written as null
 }
 \description{
 converts data to a GeoJson object

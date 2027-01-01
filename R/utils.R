@@ -6,10 +6,12 @@
 #' @param Flatten_Coords either TRUE or FALSE. If TRUE then the properties member of the geojson file will be omitted during parsing.
 #' @param Average_Coordinates either TRUE or FALSE. If TRUE then additionally a geojson-dump and the average latitude and longitude of the geometry object will be returned.
 #' @param To_List either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.
-#' @return a (nested) list
+#' @return a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude.
 #' @details
 #' The \emph{FROM_GeoJson} function is based on the 'RFC 7946' specification. Thus, geojson files/strings which include property-names other than the 'RFC 7946' specifies will return an error. To avoid errors of
 #' that kind a user should take advantage of the \emph{FROM_GeoJson_Schema} function, which is not as strict concerning the property names.
+#'
+#' Only the first two numbers of each position (longitude and latitude) are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
 #' @export
 #' @examples
 #'
@@ -72,12 +74,15 @@ FROM_GeoJson = function(url_file_string, Flatten_Coords = FALSE, Average_Coordin
 #' @param geometry_name a string specifying the geometry name in the geojson string/file. The \emph{geometry_name} functions as a one-word schema and can significantly speed up the parsing of the data.
 #' @param Average_Coordinates either TRUE or FALSE. If TRUE then additionally a geojson-dump and the average latitude and longitude of the geometry object will be returned.
 #' @param To_List either TRUE or FALSE. If TRUE then the \emph{coordinates} of the geometry object will be returned in form of a list, otherwise in form of a numeric matrix.
-#' @return a (nested) list
+#' @return a (nested) list. The \emph{geometry} of a \emph{Feature} without a location (\emph{"geometry": null}) is NULL, and such a \emph{Feature} is left out of the average latitude and longitude. A geometry object given by \emph{geometry_name} that is \emph{null} is NULL too, also if \emph{Average_Coordinates} is TRUE.
 #' @details
 #' This function is appropriate when the property-names do not match exactly the 'RFC 7946' specification ( for instance if the \emph{geometry} object-name appears as \emph{location} as is the case sometimes in mongodb queries ).
 #' The user can then specify the \emph{geometry_name} as it exactly appears in the .geojson string/file (consult the example for more details). If no \emph{geometry_name} is given then recursion will be used, which increases the processing time.
 #' In case that the input .geojson object is of \emph{type} : \emph{Point}, \emph{LineString}, \emph{MultiPoint}, \emph{Polygon}, \emph{GeometryCollection}, \emph{MultiLineString}, \emph{MultiPolygon},
 #'  \emph{Feature} or \emph{FeatureCollection} with a second attribute name : \emph{coordinates}, then the \emph{geometry_name} parameter is not necessary.
+#'
+#' Only the first two numbers of each position (longitude and latitude) of a geometry object are read. Further numbers, such as an altitude, are ignored. A \emph{Point} with fewer than two numbers gives an error.
+#' This does not apply to data that is read by recursion, which is returned as it is.
 #' @export
 #' @examples
 #'
@@ -172,7 +177,7 @@ Dump_From_GeoJson = function(url_file) {
 #'
 #' @param data a list specifying the geojson geometry object
 #' @param stringify either TRUE or FALSE, specifying if the output should also include a geojson-dump (as a character string)
-#' @return a List
+#' @return a List. In the geojson-dump a missing value (NA) of the 'properties' is written as null
 #' @export
 #' @docType class
 #' @importFrom R6 R6Class
@@ -570,14 +575,15 @@ Features_2Collection = function(Features_files_vec, bbox_vec = NULL, write_path 
 #' @param input_list a list object that includes 1 or more geojson R list Features
 #' @param path_to_file either an empty string ("") or a valid path to a file where the output FeatureCollection will be saved
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
-#' @return a FeatureCollection in form of a character string
+#' @return a FeatureCollection in form of a character string. The numbers are written with 6 decimals, or with up to 17 significant digits if they need more, so that the same numbers are read back
 #' @return a FeatureCollection saved in a file
 #' @details
 #'
 #' \itemize{
-#'     \item it allows the following attributes: \emph{'type'}, \emph{'id'}, \emph{'properties'} and \emph{'geometry'}
+#'     \item each Feature must include exactly the following attributes: \emph{'type'}, \emph{'id'}, \emph{'properties'} and \emph{'geometry'}
 #'     \item it allows only coordinates of type \emph{'Polygon'} or \emph{'MultiPolygon'} to be processed. In case of a \emph{'Polygon'} there are 2 cases: (a.) Polygon WITHOUT interior rings (a numeric matrix is expected) and (b.) Polygon WITH interior rings (a list of numeric matrices is expected). See the test-cases if you receive an error for the correct format of the input data. In case of a \emph{'MultiPolygon'} both Polygons with OR without interior rings can be included. Multipolygons are of the form: list of lists where each SUBLIST can be either a numeric matrix (Polygon without interior rings) or a list (Polygon with interior rings)
 #'     \item the \emph{properties} attribute must be a list that can take only \emph{character strings}, \emph{numeric} and \emph{integer} values of SIZE 1. In case that any of the input properties is of SIZE > 1 then it will throw an error.
+#'     \item missing or non-finite values (\emph{NA}, \emph{NaN}, \emph{Inf}) in the \emph{id}, the \emph{properties} or the \emph{coordinates} will throw an error, and so will a \emph{path_to_file} that can not be written
 #' }
 #'
 #' The \emph{input_list} parameter can be EITHER created from scratch OR GeoJson Features (in form of a FeatureCollection) can be loaded in R and modified so that this list can be processed by this function
