@@ -1,16 +1,13 @@
 
-[![tic](https://github.com/mlampros/geojsonR/workflows/tic/badge.svg?branch=master)](https://github.com/mlampros/geojsonR/actions)
-[![codecov.io](https://codecov.io/github/mlampros/geojsonR/coverage.svg?branch=master)](https://codecov.io/github/mlampros/geojsonR?branch=master)
-[![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/geojsonR)](http://cran.r-project.org/package=geojsonR)
-[![Downloads](http://cranlogs.r-pkg.org/badges/grand-total/geojsonR?color=blue)](http://www.r-pkg.org/pkg/geojsonR)
-<a href="https://www.buymeacoffee.com/VY0x8snyh" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" height="21px" ></a>
-[![Dependencies](https://tinyverse.netlify.com/badge/geojsonR)](https://cran.r-project.org/package=geojsonR)
+[![R-CMD-check](https://github.com/mlampros/geojsonR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mlampros/geojsonR/actions/workflows/R-CMD-check.yaml)
+[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/geojsonR)](https://CRAN.R-project.org/package=geojsonR)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/geojsonR?color=blue)](https://www.r-pkg.org/pkg/geojsonR)
 
 
 ## geojsonR
 <br>
 
-The **geojsonR** package includes functions for processing [GeoJson objects](https://en.wikipedia.org/wiki/GeoJSON) relying on [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946). The geojson encoding is based on [json11](https://github.com/dropbox/json11), a tiny JSON library for C++11. Furthermore, the source code is exported in R through the *Rcpp* and *RcppArmadillo* packages. More details on the functionality of geojsonR can be found in the [blog-post](http://mlampros.github.io/2017/03/29/geojsonR_package/) and in the package Vignette.
+The **geojsonR** package includes functions for processing [GeoJson objects](https://en.wikipedia.org/wiki/GeoJSON) relying on [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946). The geojson encoding is based on [json11](https://github.com/dropbox/json11), a tiny JSON library for C++11. Furthermore, the source code is exported in R through the *Rcpp* and *RcppArmadillo* packages. More details on the functionality of geojsonR can be found in the [blog-post](https://mlampros.github.io/2017/03/29/geojsonR_package/) and in the [package Vignette](https://mlampros.github.io/geojsonR/articles/the_geojsonR_package.html).
 <br><br>
 
 To install the package from CRAN use, 
@@ -51,8 +48,8 @@ If you use the code of this repository in your paper or research please cite bot
 @Manual{,
   title = {{geojsonR}: A GeoJson Processing Toolkit},
   author = {Lampros Mouselimis},
-  year = {2021},
-  note = {R package version 1.1.2},
+  year = {2027},
+  note = {R package version 1.1.3},
   url = {https://CRAN.R-project.org/package=geojsonR},
 }
 ```

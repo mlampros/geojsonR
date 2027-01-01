@@ -9,6 +9,9 @@
 * *FROM_GeoJson*, *FROM_GeoJson_Schema* and *shiny_from_JSON* read long collections and arrays faster and with less memory: the time now grows linearly with the number of items and no longer quadratically
 * The *Feature* and *FeatureCollection* methods of *TO_GeoJson* now write a missing value (*NA*) in the *properties* as *null* for all types, also inside integer vectors. Before, only a numeric *NA* became *null*: a logical *NA* was written as *true*, an integer *NA* as *-2147483648* and a character *NA* as the text *"NA"*. The *json_dump* changes for these inputs
 * *save_R_list_Features_2_FeatureCollection* now writes the *coordinates* and the numeric *properties* so that the same numbers are read back. Before, all numbers were rounded to 6 decimals without a message (*1.23e-8* was saved as *0.000000*). The output changes only for numbers that need more than 6 decimals: they are written with up to 17 significant digits
+* I added *R_forceSymbols* to the *init.c* file to remove the NOTE of the CRAN checks about the registration of the native routines
+* I removed the links of the vignette to the *shinyapps.io* applications, which are not available any more, and I updated the remaining links of the vignette and the README.md file
+* I added GitHub Actions workflows for the R CMD check, the package website and the CRAN release, and I removed the *tic* files
 
 
 ## geojsonR 1.1.2

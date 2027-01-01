@@ -117,7 +117,12 @@ testthat::test_that("random numbers of all magnitudes are read back as the same 
   m <- matrix(x, ncol = 2)
   txt <- save_feat(m)
   expect_same(read_coords(txt), m)
-  testthat::expect_equal(coord_numbers(txt) / written(m), rep(1, length(x)), tolerance = 1e-14)
+
+  # the reference of base R only for numbers of an ordinary size : 'as.numeric' is not exact for very small or very
+  # large numbers if R has no extended precision ( as on a Mac with Apple Silicon, or with valgrind )
+  ordinary <- abs(written(m)) > 1e-5 & abs(written(m)) < 1e5
+  testthat::expect_gt(sum(ordinary), 2000)
+  testthat::expect_equal((coord_numbers(txt) / written(m))[ordinary], rep(1, sum(ordinary)), tolerance = 1e-14)
 
   props <- stats::setNames(as.list(x), paste0("p", seq_along(x)))
   y <- read_props(save_feat(sq(), props = props))
