@@ -39,7 +39,8 @@ a FeatureCollection saved in a file
 ## Details
 
 - each Feature must include exactly the following attributes: *'type'*,
-  *'id'*, *'properties'* and *'geometry'*
+  *'id'* (a character string or a number), *'properties'* and
+  *'geometry'*
 
 - it allows only coordinates of type *'Polygon'* or *'MultiPolygon'* to
   be processed. In case of a *'Polygon'* there are 2 cases: (a.) Polygon
@@ -52,7 +53,8 @@ a FeatureCollection saved in a file
   without interior rings) or a list (Polygon with interior rings)
 
 - the *properties* attribute must be a list that can take only
-  *character strings*, *numeric* and *integer* values of SIZE 1. In case
+  *character strings*, *factors* (the text is written), *numeric* and
+  *integer* values of SIZE 1. An empty list is possible too. In case
   that any of the input properties is of SIZE \> 1 then it will throw an
   error.
 

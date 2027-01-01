@@ -74,9 +74,9 @@
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<ul><li><p>each Feature must include exactly the following attributes: <em>'type'</em>, <em>'id'</em>, <em>'properties'</em> and <em>'geometry'</em></p></li>
+<ul><li><p>each Feature must include exactly the following attributes: <em>'type'</em>, <em>'id'</em> (a character string or a number), <em>'properties'</em> and <em>'geometry'</em></p></li>
 <li><p>it allows only coordinates of type <em>'Polygon'</em> or <em>'MultiPolygon'</em> to be processed. In case of a <em>'Polygon'</em> there are 2 cases: (a.) Polygon WITHOUT interior rings (a numeric matrix is expected) and (b.) Polygon WITH interior rings (a list of numeric matrices is expected). See the test-cases if you receive an error for the correct format of the input data. In case of a <em>'MultiPolygon'</em> both Polygons with OR without interior rings can be included. Multipolygons are of the form: list of lists where each SUBLIST can be either a numeric matrix (Polygon without interior rings) or a list (Polygon with interior rings)</p></li>
-<li><p>the <em>properties</em> attribute must be a list that can take only <em>character strings</em>, <em>numeric</em> and <em>integer</em> values of SIZE 1. In case that any of the input properties is of SIZE &gt; 1 then it will throw an error.</p></li>
+<li><p>the <em>properties</em> attribute must be a list that can take only <em>character strings</em>, <em>factors</em> (the text is written), <em>numeric</em> and <em>integer</em> values of SIZE 1. An empty list is possible too. In case that any of the input properties is of SIZE &gt; 1 then it will throw an error.</p></li>
 <li><p>missing or non-finite values (<em>NA</em>, <em>NaN</em>, <em>Inf</em>) in the <em>id</em>, the <em>properties</em> or the <em>coordinates</em> will throw an error, and so will a <em>path_to_file</em> that can not be written</p></li>
 </ul><p>The <em>input_list</em> parameter can be EITHER created from scratch OR GeoJson Features (in form of a FeatureCollection) can be loaded in R and modified so that this list can be processed by this function</p>
     </div>

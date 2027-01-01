@@ -53,6 +53,21 @@
 <li>The <em>Feature</em> and <em>FeatureCollection</em> methods of <em>TO_GeoJson</em> now write a missing value (<em>NA</em>) in the <em>properties</em> as <em>null</em> for all types, also inside integer vectors. Before, only a numeric <em>NA</em> became <em>null</em>: a logical <em>NA</em> was written as <em>true</em>, an integer <em>NA</em> as <em>-2147483648</em> and a character <em>NA</em> as the text <em>“NA”</em>. The <em>json_dump</em> changes for these inputs</li>
 <li>
 <em>save_R_list_Features_2_FeatureCollection</em> now writes the <em>coordinates</em> and the numeric <em>properties</em> so that the same numbers are read back. Before, all numbers were rounded to 6 decimals without a message (<em>1.23e-8</em> was saved as <em>0.000000</em>). The output changes only for numbers that need more than 6 decimals: they are written with up to 17 significant digits</li>
+<li>The <em>Feature</em> method of <em>TO_GeoJson</em> does not crash R any more if the <em>geometry</em> is an empty list with names. A <em>geometry</em> that is <em>NULL</em> or an empty list gives a <em>Feature</em> without a location (<em>“geometry”: null</em>)</li>
+<li>The <em>Feature</em> and <em>FeatureCollection</em> methods of <em>TO_GeoJson</em> now accept an <em>id</em> of type integer, <em>features</em> without names, and <em>properties</em> that are <em>NULL</em>, character or logical vectors, empty, or lists without names (written as arrays). Each item of the <em>features</em> is written with the type <em>“Feature”</em>
+</li>
+<li>
+<em>TO_GeoJson</em> and <em>save_R_list_Features_2_FeatureCollection</em> now write the text of a <em>factor</em>. Before, its integer code was written</li>
+<li>
+<em>save_R_list_Features_2_FeatureCollection</em> now accepts a numeric <em>id</em> (as returned by <em>FROM_GeoJson</em>) and an empty list of <em>properties</em>. It writes each value if a name of the <em>properties</em> appears more than once (before, the first value was written again), and gives an error if the <em>type</em> or the <em>coordinates</em> are missing (before, the output was invalid json)</li>
+<li>
+<em>Features_2Collection</em> does not write an empty <em>bbox</em> any more if the <em>bbox_vec</em> parameter is <em>NULL</em>
+</li>
+<li>The average coordinates leave out empty lines, rings and polygons. Before, the average of a <em>MultiPolygon</em> with an empty polygon was wrong</li>
+<li>
+<em>FROM_GeoJson</em> and <em>FROM_GeoJson_Schema</em> read a <em>MultiPolygon</em> with many polygons faster (the time grew quadratically), and they also read a <em>Polygon</em> with empty <em>coordinates</em>. <em>FROM_GeoJson</em> also reads a <em>Feature</em> with <em>“id”: null</em>
+</li>
+<li>The error messages for invalid input now name the file or the input and the reason given by the json parser. Paths that begin with <em>~</em> and files that begin with a UTF-8 byte order mark can be used. I fixed the checks of the input parameters, which let a wrong type of length 1 or more than one character string pass</li>
 <li>I added <em>R_forceSymbols</em> to the <em>init.c</em> file to remove the NOTE of the CRAN checks about the registration of the native routines</li>
 <li>I removed the links of the vignette to the <em>shinyapps.io</em> applications, which are not available any more, and I updated the remaining links of the vignette and the README.md file</li>
 <li>I removed the <em>SystemRequirements</em> field from the DESCRIPTION file: the <em>libarmadillo</em> system library is not required, because the <em>RcppArmadillo</em> package includes the Armadillo library</li>

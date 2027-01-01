@@ -21,7 +21,8 @@ Features_2Collection(
 
 - bbox_vec:
 
-  either NULL or a numeric vector
+  either NULL or a numeric vector. If it is NULL then the
+  FeatureCollection does not include the *bbox* member
 
 - write_path:
 

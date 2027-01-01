@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   the_geojsonR_package: the_geojsonR_package.html
-last_built: 2027-01-01T18:26Z
+last_built: 2027-01-01T18:40Z
 urls:
   reference: https://mlampros.github.io/geojsonR/reference
   article: https://mlampros.github.io/geojsonR/articles

@@ -50,6 +50,37 @@
   a message (*1.23e-8* was saved as *0.000000*). The output changes only
   for numbers that need more than 6 decimals: they are written with up
   to 17 significant digits
+- The *Feature* method of *TO_GeoJson* does not crash R any more if the
+  *geometry* is an empty list with names. A *geometry* that is *NULL* or
+  an empty list gives a *Feature* without a location (*“geometry”:
+  null*)
+- The *Feature* and *FeatureCollection* methods of *TO_GeoJson* now
+  accept an *id* of type integer, *features* without names, and
+  *properties* that are *NULL*, character or logical vectors, empty, or
+  lists without names (written as arrays). Each item of the *features*
+  is written with the type *“Feature”*
+- *TO_GeoJson* and *save_R_list_Features_2_FeatureCollection* now write
+  the text of a *factor*. Before, its integer code was written
+- *save_R_list_Features_2_FeatureCollection* now accepts a numeric *id*
+  (as returned by *FROM_GeoJson*) and an empty list of *properties*. It
+  writes each value if a name of the *properties* appears more than once
+  (before, the first value was written again), and gives an error if the
+  *type* or the *coordinates* are missing (before, the output was
+  invalid json)
+- *Features_2Collection* does not write an empty *bbox* any more if the
+  *bbox_vec* parameter is *NULL*
+- The average coordinates leave out empty lines, rings and polygons.
+  Before, the average of a *MultiPolygon* with an empty polygon was
+  wrong
+- *FROM_GeoJson* and *FROM_GeoJson_Schema* read a *MultiPolygon* with
+  many polygons faster (the time grew quadratically), and they also read
+  a *Polygon* with empty *coordinates*. *FROM_GeoJson* also reads a
+  *Feature* with *“id”: null*
+- The error messages for invalid input now name the file or the input
+  and the reason given by the json parser. Paths that begin with *~* and
+  files that begin with a UTF-8 byte order mark can be used. I fixed the
+  checks of the input parameters, which let a wrong type of length 1 or
+  more than one character string pass
 - I added *R_forceSymbols* to the *init.c* file to remove the NOTE of
   the CRAN checks about the registration of the native routines
 - I removed the links of the vignette to the *shinyapps.io*

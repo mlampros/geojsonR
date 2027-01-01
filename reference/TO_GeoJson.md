@@ -12,8 +12,11 @@ converts data to a GeoJson object
 
 ## Value
 
-a List. In the geojson-dump a missing value (NA) of the 'properties' is
-written as null
+a List. In the geojson-dump a missing value (NA) or NULL of the
+'properties' is written as null, a factor as its text, a list with names
+as an object, and a list without names or a vector with more than 1 item
+as an array. A *geometry* that is NULL or an empty list is written as
+null (a *Feature* without a location)
 
 ## Methods
 

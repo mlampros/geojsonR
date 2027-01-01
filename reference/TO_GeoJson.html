@@ -51,7 +51,7 @@ converts data to a GeoJson object"></head><body>
 
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>a List. In the geojson-dump a missing value (NA) of the 'properties' is written as null</p>
+    <p>a List. In the geojson-dump a missing value (NA) or NULL of the 'properties' is written as null, a factor as its text, a list with names as an object, and a list without names or a vector with more than 1 item as an array. A <em>geometry</em> that is NULL or an empty list is written as null (a <em>Feature</em> without a location)</p>
     </div>
     <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
