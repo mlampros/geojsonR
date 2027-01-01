@@ -1,5 +1,22 @@
 
 
+# TRUE if the input is a single character string and not a missing value
+
+is_string = function(x) inherits(x, 'character') && length(x) == 1 && !is.na(x[1])
+
+
+# expands only a '~' at the beginning of a path to the home folder. The other strings, which can also be a geojson object, do not change
+
+expand_home = function(x) {
+
+  home = startsWith(x, "~") & !is.na(x)
+
+  x[home] = path.expand(x[home])
+
+  x
+}
+
+
 #' reads GeoJson data
 #'
 #' @param url_file_string a string specifying the input path to a file OR a geojson object (in form of a character string) OR a valid url (beginning with 'http..') pointing to a geojson object
@@ -45,10 +62,12 @@
 
 FROM_GeoJson = function(url_file_string, Flatten_Coords = FALSE, Average_Coordinates = FALSE, To_List = FALSE) {
 
-  if (!inherits(url_file_string, 'character') && length(url_file_string) != 1) { stop("the 'url_file_string' parameter should be of type character string", call. = F) }
+  if (!is_string(url_file_string)) { stop("the 'url_file_string' parameter should be of type character string", call. = F) }
   if (!inherits(Flatten_Coords, "logical")) { stop("the 'Flatten_Coords' parameter should be of type boolean", call. = F) }
   if (!inherits(Average_Coordinates, "logical")) { stop("the 'Average_Coordinates' parameter should be of type boolean", call. = F) }
   if (!inherits(To_List, "logical")) { stop("the 'To_List' parameter should be of type boolean", call. = F) }
+
+  url_file_string = expand_home(url_file_string)
 
   if (substring(url_file_string, 1, 4) == "http") {       # only url-addresses which start with 'http' will be considered as valid
 
@@ -104,10 +123,12 @@ FROM_GeoJson = function(url_file_string, Flatten_Coords = FALSE, Average_Coordin
 
 FROM_GeoJson_Schema = function(url_file_string, geometry_name = "", Average_Coordinates = FALSE, To_List = FALSE) {
 
-  if (!inherits(url_file_string, 'character') && length(url_file_string) != 1) { stop("the 'url_file_string' parameter should be of type character string", call. = F) }
-  if (!inherits(geometry_name, "character")) { stop("the 'geometry_name' parameter should be of type character", call. = F) }
+  if (!is_string(url_file_string)) { stop("the 'url_file_string' parameter should be of type character string", call. = F) }
+  if (!is_string(geometry_name)) { stop("the 'geometry_name' parameter should be of type character", call. = F) }
   if (!inherits(Average_Coordinates, "logical")) { stop("the 'Average_Coordinates' parameter should be of type boolean", call. = F) }
   if (!inherits(To_List, "logical")) { stop("the 'To_List' parameter should be of type boolean", call. = F) }
+
+  url_file_string = expand_home(url_file_string)
 
   if (substring(url_file_string, 1, 4) == "http") {       # only url-addresses which start with 'http' will be considered as valid
 
@@ -144,10 +165,12 @@ FROM_GeoJson_Schema = function(url_file_string, geometry_name = "", Average_Coor
 
 Dump_From_GeoJson = function(url_file) {
 
-  if (!inherits(url_file, 'character') && length(url_file) != 1) {
+  if (!is_string(url_file)) {
 
     stop("the 'url_file' parameter should be of type character string", call. = F)
   }
+
+  url_file = expand_home(url_file)
 
   if (substring(url_file, 1, 4) == "http") {       # only url-addresses which start with 'http' will be considered as valid
 
@@ -177,7 +200,7 @@ Dump_From_GeoJson = function(url_file) {
 #'
 #' @param data a list specifying the geojson geometry object
 #' @param stringify either TRUE or FALSE, specifying if the output should also include a geojson-dump (as a character string)
-#' @return a List. In the geojson-dump a missing value (NA) of the 'properties' is written as null
+#' @return a List. In the geojson-dump a missing value (NA) or NULL of the 'properties' is written as null, a factor as its text, a list with names as an object, and a list without names or a vector with more than 1 item as an array. A \emph{geometry} that is NULL or an empty list is written as null (a \emph{Feature} without a location)
 #' @export
 #' @docType class
 #' @importFrom R6 R6Class
@@ -515,7 +538,7 @@ TO_GeoJson <- R6::R6Class("TO_GeoJson",
 #' creates a FeatureCollection dump from multiple Feature geojson objects
 #'
 #' @param Features_files_vec a character vector specifying paths to files (Feature geojson objects)
-#' @param bbox_vec either NULL or a numeric vector
+#' @param bbox_vec either NULL or a numeric vector. If it is NULL then the FeatureCollection does not include the \emph{bbox} member
 #' @param write_path either NULL or a character string specifying a valid path to a file ( preferably with a \emph{.geojson extension} ) where the output data will be saved
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
 #' @return a FeatureCollection dump
@@ -555,7 +578,7 @@ Features_2Collection = function(Features_files_vec, bbox_vec = NULL, write_path 
     }
   }
 
-  tmp_feat = Features_TO_Collection(Features_files_vec, bbox_vec, verbose)
+  tmp_feat = Features_TO_Collection(expand_home(Features_files_vec), bbox_vec, verbose)
 
   if (!is.null(write_path)) {
     fileConn = file(write_path)
@@ -580,9 +603,9 @@ Features_2Collection = function(Features_files_vec, bbox_vec = NULL, write_path 
 #' @details
 #'
 #' \itemize{
-#'     \item each Feature must include exactly the following attributes: \emph{'type'}, \emph{'id'}, \emph{'properties'} and \emph{'geometry'}
+#'     \item each Feature must include exactly the following attributes: \emph{'type'}, \emph{'id'} (a character string or a number), \emph{'properties'} and \emph{'geometry'}
 #'     \item it allows only coordinates of type \emph{'Polygon'} or \emph{'MultiPolygon'} to be processed. In case of a \emph{'Polygon'} there are 2 cases: (a.) Polygon WITHOUT interior rings (a numeric matrix is expected) and (b.) Polygon WITH interior rings (a list of numeric matrices is expected). See the test-cases if you receive an error for the correct format of the input data. In case of a \emph{'MultiPolygon'} both Polygons with OR without interior rings can be included. Multipolygons are of the form: list of lists where each SUBLIST can be either a numeric matrix (Polygon without interior rings) or a list (Polygon with interior rings)
-#'     \item the \emph{properties} attribute must be a list that can take only \emph{character strings}, \emph{numeric} and \emph{integer} values of SIZE 1. In case that any of the input properties is of SIZE > 1 then it will throw an error.
+#'     \item the \emph{properties} attribute must be a list that can take only \emph{character strings}, \emph{factors} (the text is written), \emph{numeric} and \emph{integer} values of SIZE 1. An empty list is possible too. In case that any of the input properties is of SIZE > 1 then it will throw an error.
 #'     \item missing or non-finite values (\emph{NA}, \emph{NaN}, \emph{Inf}) in the \emph{id}, the \emph{properties} or the \emph{coordinates} will throw an error, and so will a \emph{path_to_file} that can not be written
 #' }
 #'
@@ -658,7 +681,7 @@ save_R_list_Features_2_FeatureCollection = function(input_list,
   }
 
   res = SAVE_R_list_Features_2_FeatureCollection(x = input_list,
-                                                 path_to_file = path_to_file,
+                                                 path_to_file = expand_home(path_to_file),
                                                  verbose = verbose)
   return(res)
 }
@@ -676,12 +699,12 @@ save_R_list_Features_2_FeatureCollection = function(input_list,
 
 shiny_from_JSON = function(input_file) {              # shiny apps should be in a separate package if Rcpp::class(es) are present
 
-  if (!inherits(input_file, 'character') && length(input_file) != 1) {
+  if (!is_string(input_file)) {
 
     stop("the 'input_file' parameter should be a character string", call. = F)
   }
 
-  return(export_From_JSON(input_file))
+  return(export_From_JSON(expand_home(input_file)))
 }
 
 
@@ -707,13 +730,15 @@ shiny_from_JSON = function(input_file) {              # shiny apps should be in 
 
 merge_files = function(INPUT_FOLDER, OUTPUT_FILE, CONCAT_DELIMITER = "\n", verbose = FALSE) {
 
-  if (!inherits(INPUT_FOLDER, 'character') && length(INPUT_FOLDER) != 1) stop("the 'INPUT_FOLDER' parameter should be a character string", call. = F)
-  if (!inherits(OUTPUT_FILE, 'character') && length(OUTPUT_FILE) != 1) stop("the 'OUTPUT_FILE' parameter should be a character string", call. = F)
-  if (!inherits(CONCAT_DELIMITER, 'character') && length(CONCAT_DELIMITER) != 1) stop("the 'CONCAT_DELIMITER' parameter should be a character string", call. = F)
+  if (!is_string(INPUT_FOLDER)) stop("the 'INPUT_FOLDER' parameter should be a character string", call. = F)
+  if (!is_string(OUTPUT_FILE)) stop("the 'OUTPUT_FILE' parameter should be a character string", call. = F)
+  if (!is_string(CONCAT_DELIMITER)) stop("the 'CONCAT_DELIMITER' parameter should be a character string", call. = F)
   if (!inherits(verbose, 'logical')) stop("the 'verbose' parameter should be of type boolean", call. = F)
 
-  str_SPL = strsplit(INPUT_FOLDER, "")[[1]]
-  if (!str_SPL[nchar(INPUT_FOLDER)] %in% c("/", "\\")) stop('the "INPUT_FOLDER" parameter should end in slash', call. = F)
+  INPUT_FOLDER = expand_home(INPUT_FOLDER)
+  OUTPUT_FILE = expand_home(OUTPUT_FILE)
+
+  if (!grepl("[/\\\\]$", INPUT_FOLDER)) stop('the "INPUT_FOLDER" parameter should end in slash', call. = F)
 
   if (file.exists(OUTPUT_FILE)) warning(paste("the '", OUTPUT_FILE, "' file already exists. New data will be added to the end of '", OUTPUT_FILE, "' !", sep = ""), call. = F)
   if (!dir.exists(INPUT_FOLDER)) stop("the path to the 'INPUT_FOLDER' parameter does not exist", call. = F)

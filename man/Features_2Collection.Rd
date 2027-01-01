@@ -14,7 +14,7 @@ Features_2Collection(
 \arguments{
 \item{Features_files_vec}{a character vector specifying paths to files (Feature geojson objects)}
 
-\item{bbox_vec}{either NULL or a numeric vector}
+\item{bbox_vec}{either NULL or a numeric vector. If it is NULL then the FeatureCollection does not include the \emph{bbox} member}
 
 \item{write_path}{either NULL or a character string specifying a valid path to a file ( preferably with a \emph{.geojson extension} ) where the output data will be saved}
 

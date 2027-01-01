@@ -54,6 +54,28 @@ private:
     return position.size() > 2 ? 2 : position.size();
   }
 
+  // adds the mean of the coordinates as the next row of 'averages' [ an empty line, ring or polygon has no mean and is left out ]
+  //
+
+  static void add_mean(arma::mat& averages, unsigned int& count, const arma::mat& coords) {
+
+    if (coords.n_rows == 0) return;
+
+    averages.row(count) = arma::mean(coords, 0);
+
+    count++;
+  }
+
+  // the mean of the first 'count' rows of 'averages' [ empty if there are none ]
+  //
+
+  static arma::rowvec mean_of_rows(arma::mat& averages, unsigned int count) {
+
+    averages.resize(count, 2);
+
+    return arma::conv_to< arma::rowvec >::from(arma::mean(averages, 0));
+  }
+
 
 public:
 
@@ -94,13 +116,13 @@ public:
       }
     }
 
-    else if (geom_OBJECT == "LineString" || geom_OBJECT == "MultiPoint" || (geom_OBJECT == "Polygon" && polygon_size == 1)) {
+    else if (geom_OBJECT == "LineString" || geom_OBJECT == "MultiPoint" || (geom_OBJECT == "Polygon" && polygon_size <= 1)) {
 
       json11::Json::array tmp_array;
 
       if (geom_OBJECT == "Polygon") {
 
-        tmp_array = input_obj["coordinates"][0].array_items();}                 // array_item[0] in case of polygon-without-interior-rings
+        tmp_array = input_obj["coordinates"][0].array_items();}                 // array_item[0] in case of polygon-without-interior-rings [ no items if the coordinates are empty ]
 
       if (geom_OBJECT == "LineString" || geom_OBJECT == "MultiPoint") {
 
@@ -167,7 +189,9 @@ public:
 
       unsigned int inner_poly_size = poly_tmp.size();
 
-      Rcpp::List tmp_RES_poly_interior;
+      Rcpp::List tmp_RES_poly_interior(inner_poly_size);
+
+      unsigned int ITER_AVG = 0;
 
       arma::mat outer_avg;
 
@@ -220,22 +244,22 @@ public:
 
         if (average_coordinates && !to_list) {
 
-          outer_avg.row(k) = arma::conv_to< arma::rowvec >::from(arma::mean(coord_mat, 0));
+          add_mean(outer_avg, ITER_AVG, coord_mat);
         }
 
         if (to_list) {
 
-          tmp_RES_poly_interior.push_back(tmp_RES_LIST_MP);}
+          tmp_RES_poly_interior[k] = tmp_RES_LIST_MP;}
 
         else {
 
-          tmp_RES_poly_interior.push_back(coord_mat);
+          tmp_RES_poly_interior[k] = coord_mat;
         }
       }
 
       if (average_coordinates && !to_list) {
 
-        flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg, 0));
+        flatten_coords_pr = mean_of_rows(outer_avg, ITER_AVG);
       }
 
       switch_OBJ.push_back(tmp_RES_poly_interior);
@@ -246,6 +270,19 @@ public:
       json11::Json::array tmp_mlpol = input_obj["coordinates"].array_items();
 
       unsigned int outer_size = tmp_mlpol.size();
+
+      unsigned int not_empty = 0;                                         // an empty polygon is left out
+
+      for (unsigned int k = 0; k < outer_size; k++) {
+
+        if (!tmp_mlpol[k].array_items().empty()) not_empty++;
+      }
+
+      switch_OBJ = Rcpp::List(not_empty);
+
+      unsigned int ITER_POL = 0;
+
+      unsigned int ITER_AVG = 0;
 
       arma::mat outer_avg;
 
@@ -304,16 +341,16 @@ public:
 
           if (average_coordinates && !to_list) {
 
-            outer_avg.row(k) = arma::conv_to< arma::rowvec >::from(arma::mean(tmp_RES_, 0));
+            add_mean(outer_avg, ITER_AVG, tmp_RES_);
           }
 
           if (to_list) {
 
-            switch_OBJ.push_back(tmp_RES_LIST_MPoly);}
+            switch_OBJ[ITER_POL++] = tmp_RES_LIST_MPoly;}
 
           else {
 
-            switch_OBJ.push_back(tmp_RES_);
+            switch_OBJ[ITER_POL++] = tmp_RES_;
           }
         }
 
@@ -323,7 +360,9 @@ public:
 
           unsigned int inner_poly_size = poly_tmp.size();
 
-          Rcpp::List tmp_RES_poly_interior;
+          Rcpp::List tmp_RES_poly_interior(inner_poly_size);
+
+          unsigned int ITER_AVG_SEC = 0;
 
           arma::mat outer_avg_sec;
 
@@ -376,31 +415,33 @@ public:
 
             if (average_coordinates && !to_list) {
 
-              outer_avg_sec.row(k1) = arma::conv_to< arma::rowvec >::from(arma::mean(coord_mat, 0));
+              add_mean(outer_avg_sec, ITER_AVG_SEC, coord_mat);
             }
 
             if (to_list) {
 
-              tmp_RES_poly_interior.push_back(tmp_RES_LIST_MPolyMULTI);}
+              tmp_RES_poly_interior[k1] = tmp_RES_LIST_MPolyMULTI;}
 
             else {
 
-              tmp_RES_poly_interior.push_back(coord_mat);
+              tmp_RES_poly_interior[k1] = coord_mat;
             }
           }
 
           if (average_coordinates && !to_list) {
 
-            outer_avg.row(k) = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg_sec, 0));
+            outer_avg_sec.resize(ITER_AVG_SEC, 2);
+
+            add_mean(outer_avg, ITER_AVG, outer_avg_sec);
           }
 
-          switch_OBJ.push_back(tmp_RES_poly_interior);
+          switch_OBJ[ITER_POL++] = tmp_RES_poly_interior;
         }
       }
 
       if (average_coordinates && !to_list) {
 
-        flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(outer_avg, 0));
+        flatten_coords_pr = mean_of_rows(outer_avg, ITER_AVG);
       }
     }
 
@@ -443,9 +484,7 @@ public:
 
   void average_of_averages(arma::mat& averages, unsigned int count) {
 
-    averages.resize(count, 2);
-
-    flatten_coords_pr = arma::conv_to< arma::rowvec >::from(arma::mean(averages, 0));
+    flatten_coords_pr = mean_of_rows(averages, count);
   }
 
 
@@ -467,7 +506,7 @@ public:
 
     RES_geom["type"] = res_type;
 
-    if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
+    if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size <= 1)) {
 
       RES_geom["coordinates"] = geom_OBJ(res_type, input_geom, polygon_size, average_coordinates, to_list)["unlist_OBJ"];}         // unlist object
 
@@ -615,6 +654,10 @@ public:
         else if (iter.second.is_string()) {
 
           RES_feat["id"] = iter.second.string_value();}
+
+        else if (iter.second.is_null()) {
+
+          RES_feat["id"] = R_NilValue;}
 
         else {
 
@@ -813,19 +856,38 @@ public:
   }
 
 
+  // parse a json character string [ 'input_name' is the name of the input in the error message ]
+  //
+
+  json11::Json parse_text(std::string& text, const std::string& input_name) {
+
+    if (text.compare(0, 3, "\xEF\xBB\xBF") == 0) text.erase(0, 3);                            // byte order mark, which some programs add to the beginning of a UTF-8 file
+
+    std::string Error_Message;
+
+    json11::Json json_input = json11::Json::parse(text, Error_Message, json11::JsonParse::COMMENTS);
+
+    if (json_input.is_null()) {
+
+      if (!Error_Message.empty()) Rcpp::stop(input_name + " is not valid json : " + Error_Message);
+
+      Rcpp::stop("The output json object is NULL! See if any of the input data objects is not a valid json data type!");
+    }
+
+    return json_input;
+  }
+
+
   // parse the geo-json objects
   //
 
   json11::Json parse_geojson_objects(std::string input_data) {
 
-    // if (!file_exists(input_data)) {                                                           # redundant, see the Rcpp-exported function
-    //
-    //   Rcpp::stop("the input file does not exist --> parse_geojson_objects() function");
-    // }
+    std::fstream myfile(input_data, std::fstream::in);
+
+    if (!myfile.is_open()) Rcpp::stop("the file '" + input_data + "' does not exist or can not be opened");
 
     std::string data_in;
-
-    std::fstream myfile(input_data, std::fstream::in);
 
     char chs;
 
@@ -834,21 +896,7 @@ public:
       data_in += chs;
     }
 
-    std::string Error_Message;
-
-    json11::Json json_input = json11::Json::parse(data_in, Error_Message, json11::JsonParse::COMMENTS);
-
-    if (json_input.is_null()) {
-
-      Rcpp::stop("The output json object is NULL! See if any of the input data objects is not a valid json data type!");
-
-      if (!Error_Message.empty()) {
-
-        Rcpp::Rcout << Error_Message << std::endl;
-      }
-    }
-
-    return json_input;
+    return parse_text(data_in, "the content of the file '" + input_data + "'");
   }
 
 
@@ -857,21 +905,11 @@ public:
 
   json11::Json parse_geojson_string(std::string character_string) {
 
-    std::string Error_Message;
+    std::string start = character_string.substr(0, 100);
 
-    json11::Json json_input = json11::Json::parse(character_string, Error_Message, json11::JsonParse::COMMENTS);
+    bool looks_like_json = start.find_first_of("{[") != std::string::npos;
 
-    if (json_input.is_null()) {
-
-      Rcpp::stop("The output json object is NULL! See if any of the input data objects is not a valid json data type!");
-
-      if (!Error_Message.empty()) {
-
-        Rcpp::Rcout << Error_Message << std::endl;
-      }
-    }
-
-    return json_input;
+    return parse_text(character_string, looks_like_json ? "the input character string" : "the input '" + start + "' is not a path to an existing file and it");
   }
 
 
@@ -916,7 +954,7 @@ public:
       }
     }
 
-    else if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
+    else if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size <= 1)) {
 
       RES_OUT["type"] = res_type;
 
@@ -1050,17 +1088,15 @@ std::string Features_TO_Collection(std::vector<std::string> feat_files_lst,
     feat_col_array.push_back(tmp_prs);
   }
 
-  json11::Json Geom_Coll_OBJ = json11::Json::object {
+  json11::Json::object Geom_Coll_OBJ;
 
-    { "type", "FeatureCollection" },
+  Geom_Coll_OBJ["type"] = "FeatureCollection";
 
-    { "bbox", bbox_vec},
+  if (!bbox_vec.empty()) Geom_Coll_OBJ["bbox"] = bbox_vec;                // the 'bbox' member is optional and can not be empty
 
-    { "features", feat_col_array },
+  Geom_Coll_OBJ["features"] = feat_col_array;
 
-  };
-
-  return Geom_Coll_OBJ.dump();
+  return json11::Json(Geom_Coll_OBJ).dump();
 }
 
 
@@ -1116,7 +1152,7 @@ Rcpp::List export_From_geojson_schema(std::string input_file, std::string GEOMET
 
           RES_OUT = prs.geom_collection_OBJ(INNER_ITEM, average_coordinates, to_list);}
 
-        else if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size == 1)) {
+        else if (res_type == "Point" || res_type == "LineString" || res_type == "MultiPoint" || (res_type == "Polygon" && polygon_size <= 1)) {
 
           RES_OUT["type"] = res_type;
 
@@ -1491,32 +1527,22 @@ static bool is_missing_value(SEXP value) {
 }
 
 
-// returns the properties with escaped names (a copy, the list of the user does not change)
+// the properties must have names and no missing values
 
-static Rcpp::List check_properties(Rcpp::List props, int i) {
+static void check_properties(Rcpp::List props, int i) {
+
+  if (props.size() == 0) return;
 
   SEXP nams = Rf_getAttrib(props, R_NamesSymbol);
 
-  if (Rf_isNull(nams)) return props;
+  if (Rf_isNull(nams)) Rcpp::stop("The 'properties' must be a list with names! Sublist:" + std::to_string(i+1));
 
-  Rcpp::CharacterVector nams_props(nams);
-  Rcpp::CharacterVector nams_escaped(nams_props.size());
-
-  for (int k = 0; k < nams_props.size(); k++) {
-
-    std::string tmp_name = Rcpp::as<std::string>(nams_props[k]);
+  for (int k = 0; k < props.size(); k++) {
 
     if (is_missing_value(VECTOR_ELT(props, k))) {
-      Rcpp::stop("The 'properties' can not include missing or non-finite values (NA, NaN, Inf)! Sublist:" + std::to_string(i+1) + " properties-item:" + std::to_string(k+1) + " name:'" + tmp_name + "'");
+      Rcpp::stop("The 'properties' can not include missing or non-finite values (NA, NaN, Inf)! Sublist:" + std::to_string(i+1) + " properties-item:" + std::to_string(k+1) + " name:'" + std::string(CHAR(STRING_ELT(nams, k))) + "'");
     }
-
-    nams_escaped[k] = escape_string(tmp_name);
   }
-
-  Rcpp::List res(Rf_shallow_duplicate(props));
-  res.names() = nams_escaped;
-
-  return res;
 }
 
 
@@ -1633,8 +1659,16 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
           ID = conv_to_str;
           INNER_map["id"] = "\"id\":" + conv_to_str;
         }
+        else if (DATA_TYPE(sexp_obj) == "double") {                                               // 'FROM_GeoJson' returns a numeric 'id' as double
+          double inner_data = sublist[inner_name];
+          char whole_number[32];
+          std::snprintf(whole_number, sizeof whole_number, "%.0f", std::abs(inner_data) < 1e15 ? inner_data : 0.0);
+          std::string conv_to_str = std::strtod(whole_number, nullptr) == inner_data ? std::string(whole_number) : number_to_text(inner_data);
+          ID = conv_to_str;
+          INNER_map["id"] = "\"id\":" + conv_to_str;
+        }
         else {
-          Rcpp::stop("In case that the name of the input object equals to 'id' then it MUST be either a character string OR an integer! Sublist:" + std::to_string(i+1) + " id:" + std::to_string(j+1));
+          Rcpp::stop("In case that the name of the input object equals to 'id' then it MUST be either a character string OR a number! Sublist:" + std::to_string(i+1) + " id:" + std::to_string(j+1));
         }
         if (verbose) Rcpp::Rcout << "Input Feature: " << i+1 << "  --  'id' attribute-NAME: '" << ID << "'" << std::endl;
       }
@@ -1642,50 +1676,42 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
         if (DATA_TYPE(sexp_obj) == "list") {
 
-          Rcpp::List inner_props = check_properties(sublist[inner_name], i);
-          Rcpp::CharacterVector nams_props = inner_props.names();
+          Rcpp::List inner_props = sublist[inner_name];
+          check_properties(inner_props, i);
+          SEXP nams_props = Rf_getAttrib(inner_props, R_NamesSymbol);
           std::vector<std::string> props_vec;
 
-          for (unsigned int k = 0; k < nams_props.size(); k++) {
+          for (int k = 0; k < inner_props.size(); k++) {                     // each item by its position, because a name can appear more than once
 
-            std::string inner_name_props = Rcpp::as<std::string>(nams_props[k]);
-            SEXP sexp_prop = inner_props[inner_name_props];
+            std::string inner_name_props = "\"" + escape_string(CHAR(STRING_ELT(nams_props, k))) + "\":";
+            Rcpp::RObject sexp_prop = VECTOR_ELT(inner_props, k);
+            if (Rf_isFactor(sexp_prop)) sexp_prop = Rf_asCharacterFactor(sexp_prop);      // the text of a factor and not its code
             std::string tmp_prop;
 
             if (DATA_TYPE(sexp_prop) == "string") {
-              std::string inner_prop_str = inner_props[inner_name_props];
-              tmp_prop = "\"" + inner_name_props + "\"" + ":" + "\"" + escape_string(inner_prop_str) + "\"";
+              tmp_prop = inner_name_props + "\"" + escape_string(Rcpp::as<std::string>(sexp_prop)) + "\"";
             }
             else if (DATA_TYPE(sexp_prop) == "double") {
-              double tmp_double = inner_props[inner_name_props];
-              tmp_prop = "\"" + inner_name_props + "\"" + ":" + number_to_text(tmp_double);
+              tmp_prop = inner_name_props + number_to_text(Rcpp::as<double>(sexp_prop));
             }
             else if (DATA_TYPE(sexp_prop) == "int") {
-              int tmp_int = inner_props[inner_name_props];
-              tmp_prop = "\"" + inner_name_props + "\"" + ":" + std::to_string(tmp_int);
+              tmp_prop = inner_name_props + std::to_string(Rcpp::as<int>(sexp_prop));
             }
             else {
               Rcpp::stop("In case that the name of the input object equals to 'properties' then each item in 'properties' MUST be of type: 'string', 'double' or 'int'! Sublist:" + std::to_string(i+1) + " properties:" + std::to_string(j+1) + " properties-item:" + std::to_string(k+1));
             }
 
-            if (k != nams_props.size() - 1) {                                // add trailing comma except for the last item
+            if (k != inner_props.size() - 1) {                               // add trailing comma except for the last item
               tmp_prop += ", ";
             }
             props_vec.push_back(tmp_prop);
           }
 
-          std::string props_out;
+          std::string props_out = "{";
           for (unsigned int t = 0; t < props_vec.size(); t++) {
-            if (t == 0) {
-              props_out += "{";                                              // add an opening curly brace at the beginning
-            }
-
-            props_out += props_vec[t];                                       // in any case add the item to the string
-
-            if (t == props_vec.size() - 1) {
-              props_out += "}";                                              // add a closing curly brace at the end
-            }
+            props_out += props_vec[t];
           }
+          props_out += "}";
           INNER_map["properties"] = "\"properties\":" + props_out;
         }
         else {
@@ -1699,7 +1725,8 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
 
         if (DATA_TYPE(sexp_obj) == "list") {
           Rcpp::List inner_geom = sublist[inner_name];
-          Rcpp::CharacterVector nams_geom = inner_geom.names();
+          Rcpp::CharacterVector nams_geom;
+          if (!Rf_isNull(Rf_getAttrib(inner_geom, R_NamesSymbol))) nams_geom = inner_geom.names();
 
           for (unsigned int s = 0; s < nams_geom.size(); s++) {
 
@@ -1833,6 +1860,8 @@ std::string SAVE_R_list_Features_2_FeatureCollection(Rcpp::List x, std::string p
         else {
           Rcpp::stop("In case that the name of the input object equals to 'geometry' then it MUST be a list object! Sublist:" + std::to_string(i+1) + " geometry:" + std::to_string(j+1));
         }
+
+        if (type_geom.empty() || coords.empty()) Rcpp::stop("The 'geometry' must include the 'type' and the 'coordinates' (with at least 1 row)! Sublist:" + std::to_string(i+1));
 
         INNER_map["geometry"] = "\"geometry\":{" + type_geom + ", \"coordinates\":" + coords + "}";
       }

@@ -205,110 +205,88 @@ public:
   }
 
 
-  // recursive function for the 'properties' member of the 'Feature' object [ if stringify = TRUE ]
+  // any item of the 'properties' member of the 'Feature' object [ if stringify = TRUE ] : a vector of length 1 becomes a
+  // single value and every other vector an array, a missing value becomes null and a factor the text of its levels.
+  // A list with names becomes an object, a list without names an array and an empty list an empty object.
   // For, the 'TYPEOF()', 'LENGTH', 'REALSXP', 'LGLSXP etc. SEE :
   // http://adv-r.had.co.nz/C-interface.html, https://github.com/hadley/pryr/blob/master/src/typename.cpp,
   // https://github.com/hadley/r-internals/blob/master/vectors.md, http://gallery.rcpp.org/articles/rcpp-wrap-and-recurse/
+  //
+
+  json11::Json item_to_json(SEXP item) {
+
+    if (Rf_isNull(item)) return json11::Json();
+
+    if (TYPEOF(item) == VECSXP) {
+
+      if (Rf_length(item) == 0) return json11::Json(json11::Json::object());
+
+      if (!Rf_isNull(Rf_getAttrib(item, R_NamesSymbol))) return typeof_item(item);
+    }
+
+    Rcpp::RObject values = item;
+
+    if (Rf_isFactor(item)) values = Rf_asCharacterFactor(item);
+
+    json11::Json::array arr_json;
+
+    for (R_xlen_t i = 0; i < Rf_xlength(values); i++) {
+
+      if (TYPEOF(values) == REALSXP) {
+
+        arr_json.push_back(json11::Json(REAL(values)[i]));}                           // json11 writes a value that is not finite as null
+
+      else if (TYPEOF(values) == INTSXP) {
+
+        arr_json.push_back(int_or_null(INTEGER(values)[i]));}
+
+      else if (TYPEOF(values) == LGLSXP) {
+
+        int tmp_lgl = LOGICAL(values)[i];                                             // 'int' and not 'bool', because a 'bool' can not hold NA
+
+        arr_json.push_back(tmp_lgl == NA_LOGICAL ? json11::Json() : json11::Json(tmp_lgl != 0));}
+
+      else if (TYPEOF(values) == STRSXP) {
+
+        SEXP tmp_str = STRING_ELT(values, i);
+
+        arr_json.push_back(tmp_str == NA_STRING ? json11::Json() : json11::Json(std::string(CHAR(tmp_str))));}
+
+      else if (TYPEOF(values) == VECSXP) {
+
+        arr_json.push_back(item_to_json(VECTOR_ELT(values, i)));}
+
+      else {
+
+        Rcpp::stop("invalid type of an item in the 'properties' : it must be a numeric, integer, logical or character vector, a factor, a list or NULL --> item_to_json() function");
+      }
+    }
+
+    if (arr_json.empty() && !(Rf_isNumeric(values) || TYPEOF(values) == LGLSXP || TYPEOF(values) == STRSXP)) {
+
+      Rcpp::stop("invalid type of an item in the 'properties' : it must be a numeric, integer, logical or character vector, a factor, a list or NULL --> item_to_json() function");
+    }
+
+    if (arr_json.size() == 1 && TYPEOF(values) != VECSXP) return arr_json[0];
+
+    return json11::Json(arr_json);
+  }
+
+
+  // recursive function for a list with names of the 'properties' member
   //
 
   json11::Json typeof_item(Rcpp::List rec_prop) {
 
     json11::Json::object properties_OBJ;
 
+    if (Rf_isNull(Rf_getAttrib(rec_prop, R_NamesSymbol))) Rcpp::stop("the 'properties' must be a list with names --> typeof_item() function");
+
     std::vector<std::string> prop_nams = rec_prop.attr("names");
 
-    unsigned int REC_SIZE = rec_prop.size();
+    for (unsigned int f = 0; f < prop_nams.size(); f++) {
 
-    for (unsigned int f = 0; f < REC_SIZE; f++) {
-
-      std::string tmp_nam = prop_nams[f];
-
-      int length_item = LENGTH(rec_prop[f]);                          // distinction between 'float' and 'vector of floats' using LENGTH()
-
-      if (length_item == 1) {
-
-        if (TYPEOF(rec_prop[f]) == REALSXP) {
-
-          double tmp_dbl = Rcpp::as<double>(rec_prop[f]);
-
-          properties_OBJ[tmp_nam] = json11::Json(tmp_dbl);}
-        
-        else if (TYPEOF(rec_prop[f]) == INTSXP) {
-          
-          int tmp_dbl_int = Rcpp::as<int>(rec_prop[f]);
-
-          properties_OBJ[tmp_nam] = int_or_null(tmp_dbl_int);}
-
-        else if (TYPEOF(rec_prop[f]) == LGLSXP) {
-
-          int tmp_lgl = LOGICAL(rec_prop[f])[0];                      // 'int' and not 'bool', because a 'bool' can not hold NA
-
-          properties_OBJ[tmp_nam] = tmp_lgl == NA_LOGICAL ? json11::Json() : json11::Json(tmp_lgl != 0);}
-
-        else if (TYPEOF(rec_prop[f]) == STRSXP) {
-
-          if (STRING_ELT(rec_prop[f], 0) == NA_STRING) {
-
-            properties_OBJ[tmp_nam] = json11::Json();}
-
-          else {
-
-            std::string tmp_str = Rcpp::as<std::string>(rec_prop[f]);
-
-            properties_OBJ[tmp_nam] = json11::Json(tmp_str);
-          }
-        }
-
-        else if (TYPEOF(rec_prop[f]) == NILSXP) {
-
-          std::string tmp_str = "null";
-
-          properties_OBJ[tmp_nam] = json11::Json(tmp_str);}
-
-        else if (TYPEOF(rec_prop[f]) == VECSXP) {
-
-          Rcpp::List tmp_lst = rec_prop[f];
-
-          properties_OBJ[tmp_nam] = typeof_item(tmp_lst);}
-
-        else {
-
-          Rcpp::stop("invalid Json object of length == 1 --> typeof_item() function");
-        }
-      }
-
-      else {
-
-        if (TYPEOF(rec_prop[f]) == REALSXP) {
-
-          std::vector<double> arr_vec = Rcpp::as<std::vector<double>>(rec_prop[f]);
-
-          properties_OBJ[tmp_nam] = json11::Json(arr_vec);}
-        
-        else if (TYPEOF(rec_prop[f]) == INTSXP) {
-          
-          std::vector<int> arr_vec_int = Rcpp::as<std::vector<int>>(rec_prop[f]);
-          
-          json11::Json::array arr_json;
-
-          for (unsigned int i = 0; i < arr_vec_int.size(); i++) {
-
-            arr_json.push_back(int_or_null(arr_vec_int[i]));
-          }
-
-          properties_OBJ[tmp_nam] = json11::Json(arr_json);}
-
-        else if (TYPEOF(rec_prop[f]) == VECSXP) {
-
-          Rcpp::List tmp_lst = rec_prop[f];
-
-          properties_OBJ[tmp_nam] = typeof_item(tmp_lst);}
-
-        else {
-
-          Rcpp::stop("invalid Json object of length > 1 --> typeof_item() function");
-        }
-      }
+      properties_OBJ[prop_nams[f]] = item_to_json(VECTOR_ELT(rec_prop, f));
     }
 
     return properties_OBJ;
@@ -340,6 +318,12 @@ public:
 
           feature_OBJ["id"] = json11::Json(tmp_id);}
 
+        else if (TYPEOF(geometry_objects[i]) == INTSXP && !Rf_isFactor(geometry_objects[i])) {
+
+          int tmp_id = Rcpp::as<int>(geometry_objects["id"]);
+
+          feature_OBJ["id"] = int_or_null(tmp_id);}
+
         else {
 
           Rcpp::stop("the 'id' member should be either a character string or a numeric value --> inner_Feature() function");
@@ -354,13 +338,28 @@ public:
 
       else if (geometry_object_names[i] == "geometry") {
 
-        Rcpp::List tmp_lst = geometry_objects[i];
+        SEXP tmp_geom = VECTOR_ELT(geometry_objects, i);
 
-        std::vector<std::string> tmp_lst_nams = tmp_lst.attr("names");
+        if (Rf_length(tmp_geom) == 0) {                                     // a Feature without a location ( NULL or an empty list )
 
-        json11::Json::array tmp_lst_array = array_geometry_collection(tmp_lst_nams, geometry_objects[i]);      // std::vector, Rcpp::List as input
+          feature_OBJ["geometry"] = json11::Json();}
 
-        feature_OBJ["geometry"] = json11::Json(tmp_lst_array[0]);}                                              // extract the object from the array [ first array element ]
+        else {
+
+          if (TYPEOF(tmp_geom) != VECSXP || Rf_isNull(Rf_getAttrib(tmp_geom, R_NamesSymbol))) {
+
+            Rcpp::stop("the 'geometry' member must be a list with the name of a geometry object, such as list(Point = c(1, 2)) --> inner_Feature() function");
+          }
+
+          Rcpp::List tmp_lst = tmp_geom;
+
+          std::vector<std::string> tmp_lst_nams = tmp_lst.attr("names");
+
+          json11::Json::array tmp_lst_array = array_geometry_collection(tmp_lst_nams, tmp_lst);               // std::vector, Rcpp::List as input
+
+          feature_OBJ["geometry"] = json11::Json(tmp_lst_array[0]);                                            // extract the object from the array [ first array element ]
+        }
+      }
 
       else if (geometry_object_names[i] == "properties") {
 
@@ -451,17 +450,13 @@ public:
 
           else {
 
-            std::vector<std::string> outer_lst_nams = tmp_feat.attr("names");
-
-            for (unsigned int j = 0; j < outer_lst_nams.size(); j++) {
+            for (unsigned int j = 0; j < tmp_feat.size(); j++) {
 
               Rcpp::List inner_feat_lst = tmp_feat[j];
 
               std::vector<std::string> inner_lst_nams = inner_feat_lst.attr("names");
 
-              std::string tmp_inner_nam = outer_lst_nams[j];
-
-              json11::Json::object inner_loop_json11 = inner_Feature(inner_lst_nams, inner_feat_lst, tmp_inner_nam);
+              json11::Json::object inner_loop_json11 = inner_Feature(inner_lst_nams, inner_feat_lst, "Feature");      // the names of the list are not required, each item is a 'Feature'
 
               multiple_features_OBJ.push_back(inner_loop_json11);
             }
