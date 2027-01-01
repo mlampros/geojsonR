@@ -10,7 +10,6 @@ Description: Includes functions for processing GeoJson objects <https://en.wikip
 License: MIT + file LICENSE
 Encoding: UTF-8
 Copyright: inst/COPYRIGHTS
-SystemRequirements: libarmadillo: apt-get install -y libarmadillo-dev (deb)
 Depends:
     R(>= 3.2.3)
 Imports:
