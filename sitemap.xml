@@ -1,0 +1,19 @@
+<urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
+<url><loc>https://mlampros.github.io/geojsonR/404.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/LICENSE-text.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/articles/index.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/articles/the_geojsonR_package.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/authors.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/index.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/news/index.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/Dump_From_GeoJson.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/FROM_GeoJson.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/FROM_GeoJson_Schema.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/Features_2Collection.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/TO_GeoJson.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/index.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/merge_files.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/save_R_list_Features_2_FeatureCollection.html</loc></url>
+<url><loc>https://mlampros.github.io/geojsonR/reference/shiny_from_JSON.html</loc></url>
+</urlset>
+

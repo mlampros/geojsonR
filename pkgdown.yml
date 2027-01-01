@@ -1,7 +1,9 @@
-pandoc: 2.7.3
-pkgdown: 1.6.1
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   the_geojsonR_package: the_geojsonR_package.html
-last_built: 2021-09-03T04:27Z
-
+last_built: 2027-01-01T18:01Z
+urls:
+  reference: https://mlampros.github.io/geojsonR/reference
+  article: https://mlampros.github.io/geojsonR/articles
